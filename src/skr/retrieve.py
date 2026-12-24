@@ -1,0 +1,176 @@
+"""Retrieval: BM25 (FTS5) + optional vectors, fused with RRF."""
+from __future__ import annotations
+
+import math
+import sqlite3
+from typing import Any
+
+from . import textutil
+
+
+def bm25_search(conn: sqlite3.Connection, prompt: str, limit: int = 40) -> list[tuple[str, float]]:
+    """FTS5 BM25 search.
+
+    Note: SQLite requires bm25() to run against the fts table alone (no JOIN /
+    GROUP BY), so we filter and aggregate in Python afterwards.
+    """
+    q = textutil.match_query(prompt)
+    if not q:
+        return []
+    try:
+        rows = conn.execute(
+            "SELECT cap_id, bm25(fts_chunk) AS s FROM fts_chunk "
+            "WHERE fts_chunk MATCH ? ORDER BY s LIMIT 800",
+            (q,),
+        ).fetchall()
+    except sqlite3.OperationalError:
+        return []
+
+    allowed = {
+        r["id"]
+        for r in conn.execute(
+            "SELECT id FROM capability WHERE enabled=1 AND model_invocable=1"
+        )
+    }
+    best: dict[str, float] = {}
+    for r in rows:
+        cid = r["cap_id"]
+        if cid not in allowed:
+            continue
+        score = -float(r["s"])  # bm25() returns negative -> negate, higher is better
+        if score > best.get(cid, 0.0):
+            best[cid] = score
+
+    ranked = sorted(best.items(), key=lambda kv: kv[1], reverse=True)[:limit]
+    return ranked
+
+
+def vector_search(
+    conn: sqlite3.Connection, embedder, prompt: str, limit: int = 40
+) -> list[tuple[str, float]]:
+    """Brute-force cosine over stored int8/float32 vectors (tiny corpus)."""
+    if embedder is None:
+        return []
+    rows = conn.execute(
+        "SELECT v.cap_id AS cap_id, v.vec AS vec FROM vector v "
+        "JOIN capability c ON c.id = v.cap_id "
+        "WHERE c.enabled=1 AND c.model_invocable=1"
+    ).fetchall()
+    if not rows:
+        return []
+    np = embedder.np
+    best: dict[str, float] = {}
+    q = embedder.embed([prompt], kind="query")[0]
+    for r in rows:
+        vec = embedder.unpack(r["vec"])
+        if vec.shape[0] != q.shape[0]:
+            continue
+        sim = float(np.dot(vec, q))
+        cid = r["cap_id"]
+        if sim > best.get(cid, -2.0):
+            best[cid] = sim
+    ranked = sorted(best.items(), key=lambda kv: kv[1], reverse=True)[:limit]
+    return [(cid, sim) for cid, sim in ranked]
+
+
+def rrf_fuse(lists: list[list[tuple[str, float]]], k: int = 60) -> dict[str, float]:
+    fused: dict[str, float] = {}
+    for lst in lists:
+        for rank, (cid, _score) in enumerate(lst, start=1):
+            fused[cid] = fused.get(cid, 0.0) + 1.0 / (k + rank)
+    return fused
+
+
+def _bm25_conf(score: float, cal: float) -> float:
+    if score <= 0:
+        return 0.0
+    return min(0.99, 1.0 - math.exp(-score / max(0.1, cal)))
+
+
+def _vec_conf(cos: float) -> float:
+    # multilingual-e5 cosines are compressed on this corpus: everything sits in
+    # 0.83-0.87. Measured on 582 local skills: floor 0.83, span 0.05.
+    # Vector-only hits can reach the "hint" band; "inject" needs BM25 agreement.
+    return max(0.0, min(1.0, (cos - 0.83) / 0.05))
+
+
+def search(
+    conn: sqlite3.Connection,
+    prompt: str,
+    cfg: dict,
+    embedder=None,
+    limit: int = 30,
+) -> list[dict[str, Any]]:
+    """Return ranked candidate dicts with a 0..1 confidence score."""
+    cal = float((cfg.get("route") or {}).get("bm25_calibration", 10.0))
+    # BM25 magnitudes scale with log(corpus size); normalise so the same
+    # thresholds work on a 10-skill toy corpus and on a 1000-skill one.
+    try:
+        n_docs = conn.execute(
+            "SELECT COUNT(*) c FROM capability WHERE enabled=1"
+        ).fetchone()["c"]
+    except Exception:
+        n_docs = 328
+    cal = max(0.5, cal * math.log(max(2, n_docs) + 1) / math.log(329))
+    bm25 = bm25_search(conn, prompt, limit=40)
+    vec = vector_search(conn, embedder, prompt, limit=40) if embedder is not None else []
+
+    fused = rrf_fuse([bm25, vec]) if (bm25 or vec) else {}
+    if not fused:
+        return []
+
+    bm25_map = dict(bm25)
+    vec_map = dict(vec)
+    # prior (EMA feedback) boosts/suppresses a capability by up to ±15%
+    prior = {
+        r["cap_id"]: float(r["ema"] or 0.0)
+        for r in conn.execute("SELECT cap_id, ema FROM prior")
+    }
+
+    scored: list[tuple[str, float]] = []
+    for cid, _f in fused.items():
+        conf_b = _bm25_conf(bm25_map.get(cid, 0.0), cal)
+        conf_v = _vec_conf(vec_map[cid]) if cid in vec_map else 0.0
+        conf = max(conf_b, conf_v)
+        if prior.get(cid):
+            conf = max(0.0, min(0.99, conf * (1.0 + 0.15 * prior[cid])))
+        scored.append((cid, conf))
+
+    scored.sort(key=lambda kv: kv[1], reverse=True)
+    scored = scored[:limit]
+    if not scored:
+        return []
+
+    ids = [cid for cid, _ in scored]
+    marks = ",".join("?" * len(ids))
+    rows = conn.execute(
+        f"SELECT id, kind, name, summary, load_spec, tokens FROM capability WHERE id IN ({marks})",
+        ids,
+    ).fetchall()
+    meta = {r["id"]: r for r in rows}
+
+    out: list[dict[str, Any]] = []
+    for cid, conf in scored:
+        r = meta.get(cid)
+        if not r:
+            continue
+        try:
+            import json
+            load_spec = json.loads(r["load_spec"] or "{}")
+        except Exception:
+            load_spec = {}
+        out.append({
+            "id": cid,
+            "kind": r["kind"],
+            "name": r["name"],
+            "summary": r["summary"] or "",
+            "load_spec": load_spec,
+            "tokens": r["tokens"] or 0,
+            "score": round(conf, 4),
+            "signals": {
+                "bm25": round(bm25_map.get(cid, 0.0), 3),
+                "cos": round(vec_map.get(cid, 0.0), 4) if cid in vec_map else None,
+                "rrf": round(fused.get(cid, 0.0), 5),
+            },
+        })
+    return out

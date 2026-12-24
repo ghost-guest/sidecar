@@ -1,0 +1,458 @@
+"""skr CLI."""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import time
+
+from . import adapters, config as cfgmod, daemon, db, hook, indexer, paths, router, scan
+from . import eval as evalmod
+from . import session as sessmod
+
+VERSION = "0.1.0"
+
+
+# --------------------------------------------------------------------------
+# helpers
+# --------------------------------------------------------------------------
+
+def _cfg():
+    return cfgmod.load()
+
+
+def _print_json(obj) -> None:
+    print(json.dumps(obj, ensure_ascii=False, indent=2))
+
+
+def _short(s: str, n: int = 110) -> str:
+    s = (s or "").replace("\n", " ")
+    return s if len(s) <= n else s[: n - 1] + "…"
+
+
+# --------------------------------------------------------------------------
+# commands
+# --------------------------------------------------------------------------
+
+def cmd_init(args) -> int:
+    paths.ensure_dirs()
+    p = cfgmod.init_config(force=args.force)
+    conn = db.connect()
+    db.init(conn)
+    print(f"config: {p}")
+    print(f"db:     {paths.db_path()}")
+    print(f"tier:   {cfgmod.detect_tier(_cfg())} (ram {cfgmod.total_memory_gb():.1f} GB)")
+    return 0
+
+
+def cmd_index(args) -> int:
+    cfg = _cfg()
+    conn = db.connect()
+    with_mcp = None if not args.no_mcp else False
+    stats = indexer.build(conn, cfg, force=args.force, with_mcp=with_mcp)
+    if args.json:
+        _print_json(stats)
+    else:
+        if stats.get("changed"):
+            print(
+                f"indexed: {stats['skills']} skills, {stats['mcp_tools']} mcp tools, "
+                f"{stats['changed_cards']} changed, gen {stats['generation']}, {stats['ms']} ms"
+            )
+        else:
+            print(f"up to date (gen {stats['generation']})")
+    if args.embed:
+        from . import embed
+        emb = embed.get_embedder(cfg)
+        if emb is None:
+            print("no vector model installed — run: skr models install", file=sys.stderr)
+            return 1
+        n = indexer._embed_cards(conn, emb, [r["id"] for r in conn.execute("SELECT id FROM capability WHERE enabled=1")])
+        conn.commit()
+        print(f"embedded {n} chunks")
+    return 0
+
+
+def cmd_route(args) -> int:
+    prompt = " ".join(args.prompt).strip()
+    if not prompt:
+        print("usage: skr route <prompt>", file=sys.stderr)
+        return 2
+    R = router.Router(_cfg())
+    d = R.route(prompt, sid=args.sid or "cli", client=args.client, cwd=os.getcwd())
+
+    if args.context_only:
+        print(d.get("context") or "")
+        return 0
+    if args.json:
+        _print_json(d)
+        return 0
+
+    print(f"tier: {d['tier']}   ({d['latency_ms']} ms)")
+    for c in d.get("candidates", [])[:8]:
+        print(f"  {c['score']:.3f}  {c['id']}")
+    if d["context"]:
+        print("\n" + d["context"])
+    return 0
+
+
+def cmd_serve(args) -> int:
+    return daemon.serve(port=args.port)
+
+
+def cmd_ensure(args) -> int:
+    info = daemon.ensure_daemon()
+    if info:
+        print(f"daemon ok: pid {info['pid']} port {info['port']}")
+        return 0
+    print("daemon failed to start", file=sys.stderr)
+    return 1
+
+
+def cmd_stop(args) -> int:
+    ok = daemon.stop_daemon()
+    print("stopped" if ok else "no daemon running")
+    return 0
+
+
+def cmd_status(args) -> int:
+    info = daemon.read_daemon_info()
+    health = daemon.daemon_health(info) if info else None
+    conn = db.connect()
+    db.init(conn)
+    caps = conn.execute("SELECT COUNT(*) c FROM capability WHERE enabled=1").fetchone()["c"]
+    out = {
+        "daemon": health or {"running": False},
+        "generation": db.generation(conn),
+        "capabilities": caps,
+        "tier": cfgmod.detect_tier(_cfg()),
+        "hook": adapters.claude_hook_status(),
+    }
+    if args.json:
+        _print_json(out)
+    else:
+        if health:
+            print(f"daemon: up  pid {health.get('pid')} port {(info or {}).get('port')}")
+        else:
+            print("daemon: down")
+        print(f"index:  gen {out['generation']}, {caps} capabilities")
+        print(f"tier:   {out['tier']}")
+        print(f"hooks:  {', '.join(out['hook']['events']) or 'not installed'}")
+    return 0
+
+
+def cmd_doctor(args) -> int:
+    cfg = _cfg()
+    conn = db.connect()
+    db.init(conn)
+    issues: list[str] = []
+
+    py_ok = sys.version_info >= (3, 11)
+    if not py_ok:
+        issues.append("python < 3.11")
+
+    caps = conn.execute("SELECT COUNT(*) c FROM capability WHERE enabled=1").fetchone()["c"]
+    if caps == 0:
+        issues.append("index is empty — run `skr index`")
+
+    info = daemon.read_daemon_info()
+    health = daemon.daemon_health(info, timeout=0.5) if info else None
+    if not health:
+        issues.append("daemon not running — run `skr ensure`")
+
+    hk = adapters.claude_hook_status()
+    if not hk["events"]:
+        issues.append("claude hook not installed — run `skr install claude`")
+
+    tier = cfgmod.detect_tier(cfg)
+    checks = {
+        "version": VERSION,
+        "python": sys.version.split()[0],
+        "platform": "windows" if paths.IS_WIN else ("macos" if paths.IS_MAC else "linux"),
+        "skr_home": str(paths.skr_home()),
+        "tier": tier,
+        "ram_gb": round(cfgmod.total_memory_gb(), 1),
+        "capabilities": caps,
+        "generation": db.generation(conn),
+        "daemon": bool(health),
+        "hook_events": hk["events"],
+        "wrapper": hk["wrapper_exists"],
+        "issues": issues,
+    }
+    if args.json:
+        _print_json(checks)
+    else:
+        for k in ("version", "python", "platform", "skr_home", "tier", "ram_gb", "capabilities", "generation", "daemon"):
+            print(f"{k:14} {checks[k]}")
+        print(f"{'hook':14} {', '.join(hk['events']) or '-'}")
+        print(f"{'issues':14} {'; '.join(issues) if issues else 'none'}")
+    return 0 if not issues else 1
+
+
+def cmd_hook(args) -> int:
+    event = args.event or "auto"
+    if event == "claude":  # wrapper invokes: skr hook claude <sub-event>
+        event = args.target or "auto"
+    events = {
+        "auto": "auto",
+        "user-prompt": "UserPromptSubmit",
+        "session-start": "SessionStart",
+        "post-tool": "PostToolUse",
+    }
+    return hook.run_cli(events.get(event, "auto"))
+
+
+def cmd_install(args) -> int:
+    target = args.target
+    if target == "claude":
+        res = adapters.install_claude()
+        print(f"installed claude hooks: {', '.join(res['installed'])}")
+        print(f"settings: {res['settings']}")
+        print("run `skr doctor` to verify.")
+        return 0
+    if target == "codex":
+        res = adapters.install_codex()
+        print(f"wrapper: {res['wrapper']}")
+        print(f"usage:   {res['usage']}")
+        return 0
+    print("unknown target", file=sys.stderr)
+    return 2
+
+
+def cmd_uninstall(args) -> int:
+    res = adapters.uninstall_claude()
+    print(f"removed claude hooks: {', '.join(res['removed']) or 'none'}")
+    return 0
+
+
+def cmd_load(args) -> int:
+    R = router.Router(_cfg())
+    R.mark_loaded(args.sid or "cli", args.cap_id)
+    print(f"loaded {args.cap_id}")
+    return 0
+
+
+def cmd_nope(args) -> int:
+    R = router.Router(_cfg())
+    R.nope(args.cap_id)
+    print(f"down-weighted {args.cap_id}")
+    return 0
+
+
+def cmd_stats(args) -> int:
+    conn = db.connect()
+    db.init(conn)
+    by_kind = {r["kind"]: r["c"] for r in conn.execute(
+        "SELECT kind, COUNT(*) c FROM capability WHERE enabled=1 GROUP BY kind")}
+    by_source = {r["source"]: r["c"] for r in conn.execute(
+        "SELECT source, COUNT(*) c FROM capability WHERE enabled=1 GROUP BY source")}
+    decisions = conn.execute("SELECT tier, COUNT(*) c FROM decision GROUP BY tier").fetchall()
+    recent = conn.execute(
+        "SELECT cap_id, ema, n FROM prior ORDER BY ema DESC LIMIT 5").fetchall()
+    top_inject = conn.execute(
+        "SELECT id, name FROM capability WHERE enabled=1 ORDER BY priority DESC LIMIT 5").fetchall()
+    out = {
+        "capabilities": sum(by_kind.values()),
+        "by_kind": by_kind,
+        "by_source": by_source,
+        "chunks": conn.execute("SELECT COUNT(*) c FROM chunk").fetchone()["c"],
+        "vectors": conn.execute("SELECT COUNT(*) c FROM vector").fetchone()["c"],
+        "decisions": {r["tier"]: r["c"] for r in decisions},
+        "prior_top": {r["cap_id"]: round(r["ema"], 2) for r in recent},
+        "size_mb": round(paths.db_path().stat().st_size / 1e6, 2) if paths.db_path().exists() else 0,
+    }
+    if args.json:
+        _print_json(out)
+    else:
+        print(f"capabilities: {out['capabilities']}  {out['by_kind']}")
+        print(f"by source:    {out['by_source']}")
+        print(f"chunks:       {out['chunks']}   vectors: {out['vectors']}")
+        print(f"db size:      {out['size_mb']} MB")
+        print(f"decisions:    {out['decisions'] or 'none yet'}")
+        if out["prior_top"]:
+            print(f"priors:       {out['prior_top']}")
+    return 0
+
+
+def cmd_setup_vector(args) -> int:
+    """Create ~/.skr/venv with numpy + onnxruntime + tokenizers (optional tier)."""
+    import shutil as _shutil
+    venv = paths.skr_home() / "venv"
+    paths.ensure_dirs()
+    if not venv.exists():
+        uv = _shutil.which("uv")
+        if uv:
+            rc = subprocess.call([uv, "venv", str(venv), "--python", sys.executable])
+            if rc != 0:
+                return rc
+        else:
+            import venv as _venv
+            _venv.create(str(venv), with_pip=True)
+    py = str(paths.venv_python()) if paths.venv_python() else (
+        str(venv / ("Scripts/python.exe" if paths.IS_WIN else "bin/python")))
+    uv = _shutil.which("uv")
+    pkgs = ["numpy>=1.26,<3", "onnxruntime>=1.17,<2", "tokenizers>=0.19,<1"]
+    if uv:
+        rc = subprocess.call([uv, "pip", "install", "--python", py, *pkgs])
+    else:
+        rc = subprocess.call([py, "-m", "pip", "install", *pkgs])
+    if rc != 0:
+        print("dependency install failed", file=sys.stderr)
+        return rc
+    print(f"vector venv ready: {venv}")
+    print("next: skr stop && skr ensure && skr models install && skr index --force --embed")
+    return 0
+
+
+def cmd_models(args) -> int:
+    from . import embed
+    if args.action == "list":
+        for name, spec in embed.MODELS.items():
+            inst = (paths.models_dir() / name.replace("/", "_") / "manifest.json").exists()
+            print(f"{name:24} ~{spec['size_mb']} MB  {'installed' if inst else 'not installed'}")
+        return 0
+    if args.action == "install":
+        name = args.name or str(cfgmod.get(_cfg(), "route.embed_model", "multilingual-e5-small"))
+        d = embed.install_model(name, log=print)
+        print(f"installed {name} -> {d}")
+        print("rebuild index with vectors: skr index --force --embed")
+        return 0
+    print("usage: skr models list | install [name]", file=sys.stderr)
+    return 2
+
+
+def cmd_eval(args) -> int:
+    if args.action == "mine":
+        n = evalmod.mine_golden(limit=args.limit, log=print)
+        print(f"golden pairs: {n}")
+        return 0
+    res = evalmod.run_eval(log=None)
+    _print_json(res)
+    return 0
+
+
+def cmd_wrap_codex(args) -> int:
+    """Wrapper entry: route the prompt, then exec codex with context appended."""
+    prompt = " ".join(args.prompt).strip()
+    ctx = ""
+    if prompt:
+        try:
+            R = router.Router(_cfg())
+            d = R.route(prompt, sid=os.environ.get("SKR_SID") or "codex", client="codex", cwd=os.getcwd())
+            ctx = d.get("context") or ""
+        except Exception:
+            ctx = ""
+    final = prompt + ("\n\n" + ctx if ctx else "")
+    cmd = ["codex"] + args.extra + ([final] if final else [])
+    try:
+        return subprocess.call(cmd)
+    except FileNotFoundError:
+        print(final or "", flush=True)
+        return 0
+
+
+# --------------------------------------------------------------------------
+# parser
+# --------------------------------------------------------------------------
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="skr", description="Skill Router Sidecar — local capability routing for AI agents")
+    p.add_argument("--version", action="version", version=VERSION)
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    sp = sub.add_parser("init", help="create ~/.skr and default config")
+    sp.add_argument("--force", action="store_true")
+    sp.set_defaults(func=cmd_init)
+
+    sp = sub.add_parser("index", help="scan skills + MCP and build the index")
+    sp.add_argument("--force", action="store_true")
+    sp.add_argument("--no-mcp", action="store_true")
+    sp.add_argument("--embed", action="store_true", help="also compute embeddings (needs a model)")
+    sp.add_argument("--json", action="store_true")
+    sp.set_defaults(func=cmd_index)
+
+    sp = sub.add_parser("route", help="route a prompt")
+    sp.add_argument("prompt", nargs="+")
+    sp.add_argument("--sid", default="")
+    sp.add_argument("--client", default="cli")
+    sp.add_argument("--json", action="store_true")
+    sp.add_argument("--context-only", action="store_true")
+    sp.set_defaults(func=cmd_route)
+
+    sp = sub.add_parser("serve", help="run the daemon in the foreground")
+    sp.add_argument("--port", type=int, default=None)
+    sp.set_defaults(func=cmd_serve)
+
+    sp = sub.add_parser("ensure", help="make sure the daemon is running")
+    sp.set_defaults(func=cmd_ensure)
+
+    sp = sub.add_parser("stop", help="stop the daemon")
+    sp.set_defaults(func=cmd_stop)
+
+    sp = sub.add_parser("status", help="show daemon + index status")
+    sp.add_argument("--json", action="store_true")
+    sp.set_defaults(func=cmd_status)
+
+    sp = sub.add_parser("doctor", help="self-check")
+    sp.add_argument("--json", action="store_true")
+    sp.set_defaults(func=cmd_doctor)
+
+    sp = sub.add_parser("hook", help="hook entry point (reads stdin)")
+    sp.add_argument("event", nargs="?", default="auto")
+    sp.add_argument("target", nargs="?", default="claude")
+    sp.set_defaults(func=cmd_hook)
+
+    sp = sub.add_parser("install", help="install hook/wrapper for an agent")
+    sp.add_argument("target", choices=["claude", "codex"])
+    sp.set_defaults(func=cmd_install)
+
+    sp = sub.add_parser("uninstall", help="remove skr hooks")
+    sp.add_argument("target", nargs="?", default="claude")
+    sp.set_defaults(func=cmd_uninstall)
+
+    sp = sub.add_parser("load", help="mark a capability as loaded (feedback)")
+    sp.add_argument("cap_id")
+    sp.add_argument("--sid", default="")
+    sp.set_defaults(func=cmd_load)
+
+    sp = sub.add_parser("nope", help="negative feedback for a capability")
+    sp.add_argument("cap_id")
+    sp.set_defaults(func=cmd_nope)
+
+    sp = sub.add_parser("stats", help="index + usage statistics")
+    sp.add_argument("--json", action="store_true")
+    sp.set_defaults(func=cmd_stats)
+
+    sp = sub.add_parser("setup-vector", help="create ~/.skr/venv with vector deps")
+    sp.set_defaults(func=cmd_setup_vector)
+
+    sp = sub.add_parser("models", help="manage optional embedding models")
+    sp.add_argument("action", nargs="?", default="list")
+    sp.add_argument("name", nargs="?", default=None)
+    sp.set_defaults(func=cmd_models)
+
+    sp = sub.add_parser("eval", help="golden-set evaluation")
+    sp.add_argument("action", nargs="?", default="run")
+    sp.add_argument("--limit", type=int, default=500)
+    sp.set_defaults(func=cmd_eval)
+
+    sp = sub.add_parser("wrap-codex", help=argparse.SUPPRESS)
+    sp.add_argument("prompt", nargs="*")
+    sp.add_argument("--", dest="sep", action="store_true")
+    sp.set_defaults(func=cmd_wrap_codex, extra=[])
+
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        return int(args.func(args) or 0)
+    except KeyboardInterrupt:
+        return 130
+
+
+if __name__ == "__main__":
+    sys.exit(main())

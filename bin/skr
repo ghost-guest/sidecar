@@ -1,0 +1,6 @@
+#!/bin/sh
+# skr launcher — prefers the optional vector venv when present
+SRC="$(cd "$(dirname "$0")/../src" 2>/dev/null && pwd)"
+[ -z "$SRC" ] && SRC="$(cd "$(dirname "$0")" && pwd)/src"
+if [ -x "$HOME/.skr/venv/bin/python" ]; then PY="$HOME/.skr/venv/bin/python"; else PY="${PYTHON:-python3}"; fi
+PYTHONPATH="$SRC${PYTHONPATH:+:$PYTHONPATH}" exec "$PY" -m skr "$@"

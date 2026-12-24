@@ -1,0 +1,174 @@
+# skr — Skill Router Sidecar
+
+本地能力路由服务：**每一轮对话**自动判断该用哪些 Skill / MCP 工具，跨 agent、跨平台（macOS / Windows / Linux）。
+
+- 计划与设计依据：[PLAN.md](./PLAN.md)
+- 版本：0.1.0
+
+```
+           Claude Code hook ─┐
+           Codex wrapper   ─┼─►  skr daemon (127.0.0.1)  ─►  SQLite (FTS5 + 向量)
+           CLI / 其他 agent ─┘        │
+                                      └─► inject / hint / drop 三档决策
+```
+
+## 它解决什么
+
+- 技能越装越多，模型想不起来用哪个；系统提示里那一次性的技能列表，聊几轮就"失忆"了
+- **每轮都被 hook 强推一次**（不是靠模型自觉调用工具）
+- 触发过的技能会进入会话状态，**不会每轮重复刷屏，也不会聊着聊着就丢**
+- 新增技能 / 新增 MCP server **自动发现**（60s 轮询 + 首轮快检 + 命中回填）
+- 默认零依赖、零模型、离线：`lean` 档就是纯标准库
+
+## 安装
+
+### macOS / Linux
+
+```sh
+cd sidecar
+sh install.sh              # 初始化 + 建索引 + 启动 daemon + 安装 Claude Code hook
+sh install.sh --vector     # 追加：向量档（下载 ~130MB 模型，需 numpy/onnxruntime/tokenizers）
+```
+
+### Windows（PowerShell，无需管理员）
+
+```powershell
+cd sidecar
+powershell -ExecutionPolicy Bypass -File install.ps1
+powershell -ExecutionPolicy Bypass -File install.ps1 -Vector
+```
+
+Windows 注意事项：
+
+- hook 走 `%USERPROFILE%\.skr\bin\skr-hook-claude.cmd`，不依赖 Git Bash
+- 所有路径都带引号（兼容空格/中文用户名）
+- 无管理员权限：只写用户目录
+- 公司机器装不了依赖时，`lean` 档只用标准库也能跑
+
+## 每天怎么用
+
+装完就不用管了。Claude Code 里每发一条消息，skr 会：
+
+1. 收到 `UserPromptSubmit` hook
+2. 检索 → 重排 → 决策
+3. 在上下文里注入一小段（≤400 token）：
+
+```
+[skr] 这轮可能用得上以下技能（按需读取，用不上就忽略）：
+- `xlsx` — 加载: Read /Users/me/.claude/skills/xlsx/SKILL.md
+[skr] 还可能用到: pdf（需要时调 `skr load <id>`）
+```
+
+没有匹配就不注入（零开销）。
+
+## 命令
+
+| 命令 | 作用 |
+|---|---|
+| `skr index [--force] [--embed] [--no-mcp]` | 建/更新索引 |
+| `skr route "你好"` | 看一条 prompt 会命中什么（调试用） |
+| `skr ensure` / `skr stop` | 启动 / 停止 daemon |
+| `skr status` / `skr doctor` | 状态 / 自检 |
+| `skr install claude` / `skr uninstall claude` | 装卸 Claude Code hook（会先备份 settings.json） |
+| `skr install codex` | 生成 Codex wrapper（`~/.skr/bin/skr-codex`） |
+| `skr load <id>` / `skr nope <id>` | 给路由打分（正/负反馈） |
+| `skr stats` | 索引与使用统计 |
+| `skr models list` / `skr models install` | 可选向量模型 |
+| `skr setup-vector` | 建 `~/.skr/venv` 装向量依赖 |
+| `skr eval mine` / `skr eval run` | 从历史对话挖评测集 / 跑评测 |
+
+没有安装 `skr` 到 PATH 时，用 `./bin/skr`（macOS/Linux）或 `bin\skr.cmd`（Windows）。
+
+## 三档足迹（低配机器友好）
+
+| 档 | 自动条件 | 组成 | 磁盘 | 峰值 RSS（实测） |
+|---|---|---|---|---|
+| `lean` | 内存 < 12GB | 纯 BM25 + 关键词（无模型） | ~5MB | ~40MB |
+| `standard` | 12–24GB（本机 16GB 默认） | + e5-small int8 向量（384维） | ~50MB + 130MB 模型 | ~600MB |
+| `strong` | > 24GB 且手动 | 上面 + 可选 LLM 重排 | 同上 | ~600MB |
+
+`~/.skr/config.toml` 里 `footprint.tier` 可强制指定。模型空闲 10 分钟自动卸载。
+
+## 配置（`~/.skr/config.toml`）
+
+```toml
+[footprint]
+tier = "auto"          # auto | lean | standard | strong
+
+[route]
+inject_threshold = 0.72
+hint_threshold = 0.55
+max_inject_skills = 2
+max_inject_tokens = 400
+drift_threshold = 0.35
+rerank = "auto"        # off 则永不做 LLM 裁决
+llm_endpoint = ""      # 任何 OpenAI 兼容端点（可选）
+llm_model = ""
+
+[sources]
+mcp_enabled = true
+mcp_timeout_s = 3
+
+[daemon]
+poll_seconds = 60
+idle_unload_min = 10
+```
+
+## 自动发现（新增技能/MCP 不用手动操作）
+
+1. daemon 每 60s 对源目录做 `stat`（只读 mtime/size），有变化才重建
+2. `SessionStart` hook 触发一次快检
+3. 路由 miss 时对可疑目录回填
+4. `mcp.json` / `~/.claude.json` mtime 变化 → 清缓存重探测 `tools/list`
+
+支持 drop-in：往 `~/.skr/skills/<name>/SKILL.md` 丢一个技能就会被收录（优先级最高）。
+
+## 目录
+
+```
+~/.skr/
+├─ config.toml
+├─ index.db          # 索引（capability / chunk / fts / vector / session / decision）
+├─ daemon.json       # pid + port + token
+├─ bin/              # hook wrapper 脚本
+├─ models/           # 可选向量模型
+└─ venv/             # 可选向量依赖环境
+```
+
+## 自检 / 排错
+
+```sh
+skr doctor        # 一眼看全：python、tier、索引、daemon、hook
+skr stats --json  # 索引统计
+tail -n 50 ~/.skr/daemon.log   # 如果手动被重定向
+```
+
+常见问题：
+
+- **hook 没生效** → `skr doctor`，确认 `hook_events` 非空；再 `skr ensure`
+- **Windows hook 报错** → 确认用的是 `.cmd` wrapper，没有依赖 Git Bash
+- **索引没更新** → `skr index --force`
+- **向量没生效** → `skr setup-vector` → `skr stop && skr ensure` → `skr models install` → `skr index --force --embed`
+
+## 开发
+
+```sh
+PYTHONPATH=src python3 -m unittest discover -s tests -v
+PYTHONPATH=src python3 -m skr route "帮我做个 ppt"
+```
+
+项目结构：
+
+```
+src/skr/
+  paths.py      # 唯一的平台分支点（OS 差异全在这里）
+  config.py     # 配置 + 内存档位判定
+  textutil.py   # frontmatter / CJK bigram 分词 / 切块
+  db.py         # SQLite schema
+  scan.py       # 技能扫描 + MCP stdio 探测
+  indexer.py    # 增量索引（fingerprint + generation）
+  embed.py      # 可选 ONNX embedding
+  retrieve.py   # BM25 + 向量 + RRF
+  policy.py     # 三档决策 + 会话状态机
+  session.py / router.py / daemon.py / hook.py / adapters.py / cli.py / eval.py
+```
