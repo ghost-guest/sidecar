@@ -1,6 +1,9 @@
-"""Headless unit tests for skr core. No third-party deps required.
+"""[INPUT]: 依赖 skr 核心模块、临时目录及 unittest。
+[OUTPUT]: 提供隔离索引、范围门控和会话状态的回归断言。
+[POS]: 核心回归入口，运行时回放由 verify_runtime.py 提供。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
 
-    PYTHONPATH=src python3 -m unittest discover -s tests -v
+PYTHONPATH=src python -m unittest discover -s tests -v
 """
 from __future__ import annotations
 
@@ -130,6 +133,55 @@ class TempHome(unittest.TestCase):
         row = conn_all(self.conn, "SELECT enabled FROM capability WHERE id='skill:pdf-reader'")
         self.assertEqual(row[0]["enabled"], 0)
 
+    def test_skill_chunks_include_the_entire_body(self):
+        body = "---\nname: long-skill\ndescription: A long skill.\n---\n\n" + "\n\n".join(
+            f"## Section {i}\n\nunique marker sectiontoken{i} content" for i in range(1, 12)
+        )
+        path = self.skills / "long-skill" / "SKILL.md"
+        path.parent.mkdir(parents=True)
+        path.write_text(body, encoding="utf-8")
+
+        card = scan.card_from_skill(path, 0, "test")
+
+        indexed = " ".join(card.chunks)
+        self.assertIn("sectiontoken11", indexed)
+        self.assertGreater(len(card.chunks), 6)
+        indexer.build(self.conn, self.cfg, force=True)
+        stored = " ".join(r[0] for r in self.conn.execute(
+            "SELECT text FROM chunk WHERE cap_id='skill:long-skill' ORDER BY ord"
+        ))
+        self.assertIn("sectiontoken11", stored)
+        self.assertTrue(self.conn.execute(
+            "SELECT 1 FROM fts_chunk WHERE fts_chunk MATCH 'sectiontoken11'"
+        ).fetchone())
+        self.conn.execute("DELETE FROM meta WHERE k='index_version'")
+        self.conn.execute("DELETE FROM chunk WHERE cap_id='skill:long-skill' AND ord>3")
+        self.conn.commit()
+        self.assertTrue(indexer.build(self.conn, self.cfg)["changed"])
+        self.assertGreater(self.conn.execute(
+            "SELECT count(*) FROM chunk WHERE cap_id='skill:long-skill'"
+        ).fetchone()[0], 6)
+
+    def test_scope_rejects_incidental_body_matches(self):
+        path = self.skills / "rec2postman" / "SKILL.md"
+        path.parent.mkdir()
+        path.write_text(
+            "---\nname: rec2postman\ndescription: 浏览器录制 capture.json HAR 转成 Postman collection\n---\n"
+            "## Troubleshooting\n开发项目 修复下 改为日出的背景 Three.js 日落海边 回归测试\n",
+            encoding="utf-8",
+        )
+        indexer.build(self.conn, self.cfg, force=True)
+        R = router.Router(self.cfg, self.conn)
+        for prompt in (
+            "开发一个 Three.js 日落海边项目", "修复下，改为日出的背景", "修复 Python 项目并补齐回归测试",
+            "rec2postman 这个肯定不对，适用于录制脚本转为postman，开发项目不能路由到rec2postman",
+        ):
+            with self.subTest(prompt=prompt):
+                d = R.route(prompt, sid=prompt)
+                self.assertNotIn("rec2postman", [c["name"] for c in d["inject"] + d["hint"]])
+        d = R.route("浏览器录制 capture.json HAR 转成 Postman collection", sid="positive")
+        self.assertIn("rec2postman", [c["name"] for c in d["inject"] + d["hint"]])
+
     def test_route_tiers(self):
         indexer.build(self.conn, self.cfg, force=True)
         R = router.Router(self.cfg, self.conn)
@@ -145,10 +197,96 @@ class TempHome(unittest.TestCase):
         R = router.Router(self.cfg, self.conn)
         d1 = R.route("convert this csv into a table", sid="s1")
         self.assertEqual(d1["tier"], "inject")
+        R.mark_loaded("s1", "skill:excel-helper")
         d2 = R.route("convert this csv into a table", sid="s1")
         self.assertEqual(d2["tier"], "none")  # already mounted -> no re-injection
         self.assertTrue(d2["sticky"])
         self.assertEqual(d2["context"], "")
+
+    def test_short_followup_keeps_verified_skill_context(self):
+        indexer.build(self.conn, self.cfg, force=True)
+        R = router.Router(self.cfg, self.conn)
+        first = R.route("convert this csv into a table", sid="followup")
+        self.assertTrue(first["inject"])
+        cap_id = first["inject"][0]["id"]
+        R.mark_loaded("followup", cap_id)
+
+        second = R.route("add a totals row", sid="followup")
+
+        self.assertEqual(second["tier"], "none")
+        self.assertIn(cap_id, [item["id"] for item in second["sticky"]])
+
+    def test_unverified_injection_does_not_become_sticky(self):
+        indexer.build(self.conn, self.cfg, force=True)
+        R = router.Router(self.cfg, self.conn)
+        first = R.route("convert this csv into a table", sid="unverified")
+        self.assertTrue(first["inject"])
+
+        second = R.route("totally unrelated weather question", sid="unverified")
+
+        self.assertFalse(second["sticky"])
+
+    def test_two_turn_sunrise_hook_and_topic_reset(self):
+        import threading
+        from types import SimpleNamespace
+        from skr import hook
+        from evaluate_routing import SUNSET, SUNRISE
+
+        for name, description, body in (
+            ("three-scene", "Three.js 日落海边 实时 3D 场景 海面 太阳 地平线 渐变天空 海浪动画 页面", "日出背景"),
+            ("rec2postman", "浏览器录制 capture.json HAR 转成 Postman collection", SUNSET + SUNRISE),
+        ):
+            folder = self.skills / name
+            folder.mkdir()
+            (folder / "SKILL.md").write_text(
+                f"---\nname: {name}\ndescription: {description}\n---\n## Details\n{body}", encoding="utf-8"
+            )
+        indexer.build(self.conn, self.cfg, force=True)
+        st = SimpleNamespace(router=router.Router(self.cfg, self.conn), conn=self.conn,
+                             cfg=self.cfg, lock=threading.RLock())
+        base = {"session_id": "sunrise", "cwd": str(self.skills)}
+        first = hook.handle_payload({**base, "prompt": SUNSET}, state=st)
+        self.assertIn("three-scene", first["hookSpecificOutput"]["additionalContext"])
+        self.assertNotIn("rec2postman", first["hookSpecificOutput"]["additionalContext"])
+        hook.handle_payload({**base, "hook_event_name": "PostToolUse", "tool_name": "Read",
+                             "tool_input": {"file_path": str(self.skills / "three-scene" / "SKILL.md")}}, state=st)
+        hook.handle_payload({**base, "prompt": SUNRISE}, state=st)
+        state = session.load(self.conn, "sunrise")
+        self.assertEqual(state["context_mode"], "followup")
+        self.assertIn("skill:three-scene", state["active"])
+        last = json.loads(self.conn.execute(
+            "SELECT scores FROM decision WHERE sid='sunrise' ORDER BY id DESC LIMIT 1"
+        ).fetchone()[0])
+        self.assertIn("skill:three-scene", last["sticky"])
+        self.assertNotIn("skill:rec2postman", last["inject"] + last["hint"] + last["sticky"])
+        st.router.route("新任务，把 HAR 转成 Postman collection", sid="sunrise")
+        self.assertNotIn("skill:three-scene", session.load(self.conn, "sunrise")["active"])
+        st.router.route(SUNRISE, sid="other-session")
+        self.assertEqual(session.load(self.conn, "other-session")["context_mode"], "new_task")
+
+    def test_loaded_feedback_preserves_workspace_and_isolation(self):
+        from skr import hook
+        indexer.build(self.conn, self.cfg, force=True)
+        R = router.Router(self.cfg, self.conn)
+        R.route("convert this csv into a table", sid="workspace", client="test-host", cwd="D:/first")
+        R.mark_loaded("workspace", "skill:excel-helper")
+        row = self.conn.execute("SELECT client, cwd FROM session WHERE sid='workspace'").fetchone()
+        self.assertEqual(tuple(row), ("test-host", "D:/first"))
+        result = R.route("add a totals row", sid="workspace", cwd="D:/second")
+        self.assertEqual(result["context_mode"], "new_task")
+        self.assertFalse(result["sticky"])
+        self.assertNotEqual(hook._sid({"cwd": "D:/same"}), hook._sid({"cwd": "D:/same"}))
+
+    def test_legacy_unverified_active_is_not_inherited(self):
+        indexer.build(self.conn, self.cfg, force=True)
+        session.save(self.conn, "legacy", "cli", "", {
+            "turn": 3, "active": {"skill:excel-helper": {"score": 0.99}},
+        })
+        R = router.Router(self.cfg, self.conn)
+        d = R.route("add a totals row", sid="legacy")
+        self.assertFalse(d["sticky"])
+        self.assertFalse(session.load(self.conn, "legacy")["active"])
+        self.assertFalse(R.mark_loaded("legacy", "skill:not-installed"))
 
     def test_topic_drift_reinjects(self):
         indexer.build(self.conn, self.cfg, force=True)
@@ -188,6 +326,221 @@ class TempHome(unittest.TestCase):
         R.nope("skill:excel-helper")
         row = conn_all(self.conn, "SELECT ema FROM prior WHERE cap_id='skill:excel-helper'")
         self.assertLess(row[0]["ema"], 0)
+
+    def test_repeat_unloaded_prompt_remains_actionable(self):
+        indexer.build(self.conn, self.cfg, force=True)
+        R = router.Router(self.cfg, self.conn)
+        prompt = "convert this csv into a table"
+        self.assertTrue(R.route(prompt, sid="repeat")["inject"])
+        again = R.route(prompt, sid="repeat")
+        self.assertTrue(again["inject"])
+        self.assertFalse(again["sticky"])
+
+    def test_feedback_invalidates_candidate_cache(self):
+        indexer.build(self.conn, self.cfg, force=True)
+        R = router.Router(self.cfg, self.conn)
+        prompt = "convert this csv into a table"
+        before = R._candidates(prompt)[0]["score"]
+        R.nope("skill:excel-helper")
+        after = R._candidates(prompt)[0]["score"]
+        self.assertLess(after, before)
+
+    def test_stale_active_is_not_reminded(self):
+        c = {"id": "skill:excel-helper", "name": "excel-helper", "score": 0.0}
+        state = {"turn": 9, "active": {c["id"]: {"used": 1, "turns": 1}}}
+        for _ in range(3):
+            decision = policy.decide([c], state, self.cfg, "unrelated")
+            self.assertEqual(decision["context"], "")
+            state = {"turn": decision["turn"], "active": decision["active"]}
+        self.assertFalse(decision["active"])
+
+    @unittest.skipUnless(paths.IS_WIN, "Windows wrapper")
+    def test_generated_wrapper_uses_utf8(self):
+        from skr import adapters
+        adapters.write_wrappers()
+        wrapper = paths.bin_dir() / "skr-hook-claude.cmd"
+        self.assertIn("-X utf8", wrapper.read_text(encoding="utf-8"))
+        self.assertNotIn(b"\r\r\n", wrapper.read_bytes())
+
+    def test_scope_contract_is_extracted_and_token_bounded(self):
+        path = self.skills / "recording-converter" / "SKILL.md"
+        path.parent.mkdir()
+        path.write_text(
+            "---\nname: recording-converter\ndescription: 把 HAR capture 录制转成 Postman collection\n---\n"
+            "开发项目 shortcut postman collection", encoding="utf-8"
+        )
+        indexer.build(self.conn, self.cfg, force=True)
+        R = router.Router(self.cfg, self.conn)
+        for prompt in (
+            "recording-converter chart Postman collection",
+            "recording-converter HAR Postman 这个路由不对，继续修复",
+        ):
+            decision = R.route(prompt, sid=prompt)
+            self.assertNotIn("recording-converter", [c["name"] for c in decision["inject"] + decision["hint"]])
+        positive = R.route("Convert HAR into Postman collection", sid="converter")
+        self.assertIn("recording-converter", [c["name"] for c in positive["inject"] + positive["hint"]])
+
+    def test_renamed_full_body_scope_and_runtime_separation(self):
+        from skr import scope
+        body = "\n".join(f"## Background {i}\nOrdinary implementation examples." for i in range(15))
+        body += "\n## 适用范围\n适用于 CedarCloud / Maple 平台的接口断言修复。\n"
+        body += "## 前置要求\n需要 cookie、Python 和网络连接。\n"
+        body += "## 输入\n| 类型 | 说明 |\n| 本地执行历史 JSON | 离线输入 |\n"
+        contract = scope.extract("修复数据库返回顺序引起的断言失败。", body)
+        self.assertIsNotNone(scope.check(contract, "修复 Python 项目的分页断言失败")[0])
+        self.assertIsNone(scope.check(contract, "CedarCloud 接口断言行序错位，请修复")[0])
+        self.assertIsNone(scope.check(contract, "本地执行历史 JSON 的断言失败，请修复")[0])
+        self.assertTrue(any(e["line"] > 25 for e in contract["evidence"]))
+        self.assertTrue(any(e["role"] == "runtime" for e in contract["evidence"]))
+        domain = next(r for r in contract["requirements"] if r["kind"] == "domain")
+        self.assertNotIn("本地执行历史 JSON", domain["any"])
+        self.assertIn("本地执行历史 JSON", contract["offline_inputs"])
+        self.assertIsNotNone(scope.check(contract, "Python cookie 网络连接和分页测试")[0])
+        multi = scope.extract("修复断言串行故障。", "## 适用范围\n适用于 CedarCloud / Maple 平台。\n"
+                              "## 输入\n| 类型 | 说明 |\n|---|---|\n| 本地执行历史 JSON | 离线输入 |\n")
+        self.assertIsNone(scope.check(multi, "本地执行历史 JSON 的断言串行，请修复")[0])
+        self.assertIsNotNone(scope.check(multi, "只有执行历史名称，没有平台")[0])
+        nested = scope.extract("修复断言串行故障。", "## Not covered\n### Exclusion scope\n"
+                               "Use when data mismatch happens.\n")
+        self.assertFalse(any(e["role"] == "positive" and e["line"] > 0 for e in nested["evidence"]))
+        self.assertIsNone(scope.check(nested, "修复断言串行故障，数据不匹配")[0])
+
+    def test_renamed_converter_requires_both_ends(self):
+        from skr import scope
+        contract = scope.extract("把 TRACE 录制转换成 DeltaPack 文件。", "## Steps\n开发项目 regression tests")
+        self.assertIsNotNone(scope.check(contract, "开发一个页面并输出 DeltaPack 文件")[0])
+        self.assertIsNone(scope.check(contract, "把 TRACE 录制转换成 DeltaPack")[0])
+        self.assertFalse(scope.contains("chart", "har"))
+        self.assertFalse(scope.contains("MapleTree", "Maple"))
+
+    def test_renamed_platform_positive_negative_routes(self):
+        for name in ("cedar-fixer", "renamed-utility"):
+            folder = self.skills / name
+            folder.mkdir()
+            (folder / "SKILL.md").write_text(
+                f"---\nname: {name}\ndescription: 修复接口执行历史中的断言串行与行序错位。\n---\n"
+                "## 适用范围\n适用于 CedarCloud / Maple 平台的接口断言修复。\n"
+                "## 前置要求\n需要 cookie 凭据和 Python。\n", encoding="utf-8"
+            )
+        indexer.build(self.conn, self.cfg, force=True)
+        R = router.Router(self.cfg, self.conn)
+        for prompt, expected in (
+            ("CedarCloud 执行历史断言串行，修复接口行序错位", True),
+            ("Python 测试断言串行，修复行序错位", False),
+            ("CedarCloud 执行历史断言串行，但不要修复，只解释", True),
+        ):
+            result = R.route(prompt, sid=prompt)
+            shown = {c["name"] for c in result["inject"] + result["hint"]}
+            self.assertEqual({"cedar-fixer", "renamed-utility"} <= shown, expected)
+
+    def test_english_prototype_recalled_for_chinese_without_name(self):
+        folder = self.skills / "saffron"
+        folder.mkdir()
+        (folder / "SKILL.md").write_text(
+            "---\nname: saffron\ndescription: Use when asked for a prototype worth keeping. Runs from brief to a finished prototype.\n---\n"
+            "## Requirements\nNode 22 and screenshot checks\n## Modes\nOther skills: saffron-judge saffron-report",
+            encoding="utf-8"
+        )
+        indexer.build(self.conn, self.cfg, force=True)
+        R = router.Router(self.cfg, self.conn)
+        prompt = "开发一个 Three.js 海边动画原型，做成可运行网页"
+        first = R.route(prompt, sid="renamed-prototype")
+        self.assertIn("saffron", [c["name"] for c in first["inject"] + first["hint"]])
+        self.assertEqual(session.load(self.conn, "renamed-prototype")["task_anchor"], prompt)
+        R.mark_loaded("renamed-prototype", "skill:saffron")
+        second = R.route("修复下，改为日出的背景", sid="renamed-prototype")
+        self.assertEqual(second["context_mode"], "followup")
+        self.assertIn("saffron", [c["name"] for c in second["sticky"]])
+        unrelated = R.route("解释一下 Three.js 的渲染管线", sid="explanation")
+        self.assertNotIn("saffron", [c["name"] for c in unrelated["inject"] + unrelated["hint"]])
+
+    def test_excluded_scope_does_not_reject_shared_generic_concepts(self):
+        from skr import scope
+        contract = scope.extract("修复断言串行故障", "## 何时使用\n- Do NOT use when：真实数据不匹配，期望值与实际值集合不同。\n")
+        self.assertIsNone(scope.check(contract, "修复断言失败，同一组值顺序置换")[0])
+        self.assertEqual(scope.check(contract, "断言串行，真实数据不匹配，期望值与实际值集合不同")[0], "excluded_scope")
+
+    def test_negated_required_action_and_routing_discussion(self):
+        from skr import scope
+        contract = scope.extract("按执行历史批量停用接口并推送上线。", "")
+        self.assertIsNone(scope.check(contract, "根据执行历史停用接口并推送")[0])
+        self.assertIsNotNone(scope.check(contract, "执行历史只查看，不停用也不推送")[0])
+        self.assertEqual(scope.check(contract, "这个路由不对，执行历史停用推送是另一个任务")[0], "routing_feedback")
+
+    def test_scope_sections_do_not_leak_examples_or_other_skill_references(self):
+        from skr import scope
+        contract = scope.extract("Build web prototypes.", "## Scope\nCreate a working page.\n"
+                                 "## Examples\nYonAPI postman serial-assert-fix\n"
+                                 "```\n适用于 BogusPlatform\n```\n"
+                                 "## Not covered\nDatabase repair belongs to another skill.\n")
+        self.assertNotIn("YonAPI", contract["positive"])
+        self.assertNotIn("BogusPlatform", contract["positive"])
+        self.assertNotIn("Database repair", contract["positive"])
+        self.assertFalse(contract["requirements"])
+        self.assertTrue(any(e["role"] == "negative" and "Database repair" in e["text"] for e in contract["evidence"]))
+
+    def test_conversion_languages_and_unrelated_negative_constraints(self):
+        from skr import scope
+        for description in ("将 TRACE 录制转为 DeltaPack 文件。", "Convert TRACE recordings into DeltaPack files."):
+            contract = scope.extract(description, "## Requirements\nUse cookie and Python\n")
+            for prompt, allowed in (("Convert TRACE recording into DeltaPack", True),
+                                    ("开发一个页面并输出 DeltaPack", False),
+                                    ("只有 TRACE 录制，没有输出格式", False)):
+                self.assertEqual(scope.check(contract, prompt)[0] is None, allowed, (description, prompt))
+            self.assertFalse(any("cookie" in r["any"] for r in contract["requirements"]))
+        contract = scope.extract("按执行历史批量停用接口并推送上线。", "")
+        self.assertIsNone(scope.check(contract, "执行历史停用接口并推送，不要跳过快照，也不要修改源文件")[0])
+
+    def test_explicit_command_selects_requested_skill(self):
+        indexer.build(self.conn, self.cfg, force=True)
+        R = router.Router(self.cfg, self.conn)
+        result = R.route("Use /excel-helper to edit Excel tables and write conventional commit messages", sid="explicit")
+        self.assertEqual([c["name"] for c in result["inject"] + result["hint"]], ["excel-helper"])
+
+    def test_script_transform_intent_requires_action_and_script_object(self):
+        from skr import scope
+        for text in (
+            "友云测（YonTest）后置JS脚本改写助手。",
+            "Rewrite the YonTest post-script to filter syntax.",
+            "YonTest 用例的后置 JS 脚本用数组索引取值会因为行顺序不稳定而失败，帮我改写成 filter 语法",
+            "YonAPI 执行历史 execHistoryId=123 的后置脚本断言串行，同一组期望值顺序置换，帮我按差异值修复断言",
+            "改写 YonTest 后置 JS 脚本的 getPathObj 数组索引为 filter 语法，并模拟运行断言",
+        ):
+            self.assertIn("script_transform", scope.concepts(text), text)
+        for text in (
+            "YonAPI 执行历史的后置断言失败是真实数据不匹配，期望值与实际值集合不同",
+            "YonAPI 执行历史的后置脚本断言失败，期望值与实际值集合不同，属于真实数据不匹配",
+            "修复 tests/test_core.py 中失败的分页断言，原因是数据库返回行顺序变化导致期望值和实际值不一致",
+            "分析 YonTest 后置断言失败原因，只读排查",
+        ):
+            self.assertNotIn("script_transform", scope.concepts(text), text)
+        contract = scope.extract(
+            "友云测（YonTest）后置JS脚本改写助手。当用户需要改写 YonTest 后置脚本（数组索引 → filter）时使用。", ""
+        )
+        self.assertEqual(
+            scope.check(contract, "YonAPI 执行历史的后置断言失败是真实数据不匹配，期望值与实际值集合不同")[0],
+            "missing_required_scope",
+        )
+        self.assertIsNone(scope.check(contract, "帮我改写 YonTest 后置脚本，把数组索引转成 filter 语法")[0])
+
+    def test_delivery_action_needed_for_single_concept(self):
+        from skr import scope
+        self.assertTrue(scope.extract("Use when asked for a prototype worth keeping.", "")["creates_deliverable"])
+        self.assertTrue(scope.extract("Design an interactive canvas.", "")["creates_deliverable"])
+        self.assertFalse(scope.extract("Extract markdown content from web pages.", "")["creates_deliverable"])
+        self.assertFalse(scope.extract("Brand voice and visual identity.", "")["creates_deliverable"])
+        self.assertFalse(scope.extract("Design guidelines for prototypes.", "")["creates_deliverable"])
+        self.assertFalse(scope.extract("Repair existing prototypes.", "")["creates_deliverable"])
+
+    def test_scope_snapshot_migrates_and_preserves_session(self):
+        indexer.build(self.conn, self.cfg, force=True)
+        session.save(self.conn, "survives", "cli", "", {"task_anchor": "table"})
+        self.conn.execute("DROP TABLE scope_contract")
+        self.conn.execute("DELETE FROM meta WHERE k='index_version'")
+        self.conn.commit()
+        indexer.build(self.conn, self.cfg)
+        self.assertEqual(self.conn.execute("SELECT count(*) FROM scope_contract").fetchone()[0], 3)
+        self.assertEqual(session.load(self.conn, "survives")["task_anchor"], "table")
 
     def test_stats_and_doctor_runnable(self):
         indexer.build(self.conn, self.cfg, force=True)

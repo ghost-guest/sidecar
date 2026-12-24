@@ -1,8 +1,14 @@
-"""Router: retrieval + policy + session + cache in one call."""
+"""[INPUT]: 依赖检索、决策、会话和索引代次。
+[OUTPUT]: 提供路由、加载反馈与候选缓存。
+[POS]: 编排层，维护任务锚点及工作区隔离。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+"""
 from __future__ import annotations
 
 import collections
 import json
+import os
+import re
 import sqlite3
 import time
 
@@ -57,10 +63,36 @@ class Router:
                 "context": "", "turn": state.get("turn", 0), "latency_ms": 0.0,
             }
 
-        cands = self._candidates(prompt)
+        anchor = state.get("task_anchor", "")
+        changed_workspace = bool(cwd and state.get("cwd") and
+                                 os.path.normcase(os.path.realpath(cwd)) !=
+                                 os.path.normcase(os.path.realpath(state["cwd"])))
+        reset = changed_workspace or bool(re.match(
+            r"^(?:换个话题|另一个任务|新任务|new task|change (?:the )?topic)", prompt, re.I
+        ))
+        followup = bool(anchor and not reset and (
+            (len(prompt) <= 120 and re.match(
+                r"^(?:修复下|改为|改成|继续|再加|调整|fix (?:it|this)|add |change (?:it|the)|make it)", prompt, re.I
+            ))
+            or textutil.lexical_similarity(prompt, anchor) >= float(
+                cfgmod.get(self.cfg, "route.drift_threshold", 0.35))
+        ))
+        if not followup:
+            state["active"] = {}
+            state["pending"] = {}
+        state["active"] = {cid: info for cid, info in (state.get("active") or {}).items()
+                           if int(info.get("used", 0)) > 0}
+        query = prompt + "\n" + anchor if followup else prompt
+        cands = self._candidates(query)
         decision = policy.decide(cands, state, self.cfg, prompt, client=client)
 
-        new_state = {"turn": decision["turn"], "active": decision["active"]}
+        new_state = {
+            "turn": decision["turn"], "active": decision["active"],
+            "pending": decision["pending"],
+            "task_anchor": anchor if followup else prompt[:2000],
+            "cwd": cwd or state.get("cwd", ""),
+            "context_mode": "followup" if followup else "new_task",
+        }
         session.save(self.conn, sid, client, cwd, new_state)
 
         tier = "inject" if decision["inject"] else ("hint" if decision["hint"] else "none")
@@ -78,6 +110,7 @@ class Router:
                         "hint": [c["id"] for c in decision["hint"]],
                         "sticky": [c["id"] for c in decision["sticky"]],
                         "top": [(c["id"], c["score"]) for c in cands[:5]],
+                        "context_mode": new_state["context_mode"],
                     }, ensure_ascii=False),
                     latency_ms,
                 ),
@@ -93,6 +126,7 @@ class Router:
             "inject": decision["inject"],
             "hint": decision["hint"],
             "sticky": decision["sticky"],
+            "context_mode": new_state["context_mode"],
             "context": decision["context"],
             "latency_ms": round(latency_ms, 2),
             "candidates": [
@@ -105,8 +139,17 @@ class Router:
     def mark_loaded(self, sid: str, cap_id: str) -> bool:
         """Feedback: the model actually read/used a capability."""
         state = session.load(self.conn, sid)
+        row = self.conn.execute(
+            "SELECT id FROM capability WHERE id=? AND enabled=1 AND model_invocable=1", (cap_id,)
+        ).fetchone()
+        if not row:
+            return False
         active = state.get("active") or {}
-        active.setdefault(cap_id, {"at": time.time(), "anchor": "", "turns": 0, "score": 1.0})
+        pending = state.get("pending") or {}
+        active.setdefault(cap_id, pending.pop(cap_id, {
+            "at": time.time(), "anchor": state.get("task_anchor", ""), "turns": 0, "score": 1.0,
+        }))
+        state["pending"] = pending
         active[cap_id]["used"] = int(active[cap_id].get("used", 0)) + 1
         state["active"] = active
         session.save(self.conn, sid, "", "", state)
@@ -128,6 +171,7 @@ class Router:
             (cap_id, ema, n + 1, time.time()),
         )
         self.conn.commit()
+        self.invalidate()
 
     # ------------------------------------------------------------------
     def invalidate(self) -> None:

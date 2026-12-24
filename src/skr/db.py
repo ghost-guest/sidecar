@@ -1,4 +1,8 @@
-"""SQLite storage layer: schema, connection helper, meta access."""
+"""[INPUT]: 依赖 sqlite3 与 paths 用户数据路径。
+[OUTPUT]: 提供 SQLite schema、范围契约快照与索引代次。
+[POS]: 持久化层，由索引、检索和会话模块共用。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+"""
 from __future__ import annotations
 
 import json
@@ -28,6 +32,11 @@ CREATE TABLE IF NOT EXISTS capability(
   priority INTEGER DEFAULT 0,
   mtime REAL DEFAULT 0,
   enabled INTEGER DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS scope_contract(
+  cap_id TEXT PRIMARY KEY,
+  contract TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS chunk(

@@ -1,4 +1,8 @@
-"""Discovery: turn skill folders and MCP servers into capability cards."""
+"""[INPUT]: 依赖 SKILL.md、MCP 配置及标准库。
+[OUTPUT]: 提供能力卡和完整 Skill 分块。
+[POS]: 发现层，为 indexer 提供统一能力表示。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+"""
 from __future__ import annotations
 
 import json
@@ -10,7 +14,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import paths, textutil
+from . import paths, scope, textutil
 
 
 @dataclass
@@ -31,6 +35,7 @@ class Card:
     priority: int = 0
     mtime: float = 0.0
     chunks: list[str] = field(default_factory=list)
+    scope_contract: dict = field(default_factory=dict)
 
 
 def slug(name: str) -> str:
@@ -117,12 +122,20 @@ def card_from_skill(path: Path, priority: int, source: str) -> Card | None:
 
     summary = _first_sentence(desc) or name
 
-    chunks: list[str] = []
-    chunks.append(f"{name}: {summary} {' '.join(triggers[:20])}".strip())
-    if digest:
-        chunks.append(f"{name} — {digest}")
+    # 第 0 块提供适用范围证据，正文完整分块保留。
+    contract = scope.extract(desc, body)
+    metadata = fm.get("metadata") or {}
+    if isinstance(metadata, dict) and metadata.get("category") in {"framework", "platform", "language", "tool"}:
+        technologies = re.findall(r"\b[A-Z][A-Za-z0-9]*(?:\.[A-Za-z]+)*\b", desc)
+        technologies = [term for term in technologies if term not in {"Develops", "Builds", "Covers", "Use"}]
+        if technologies:
+            contract["requirements"].append({"kind": "technology", "any": technologies,
+                                              "evidence": contract["evidence"][0]})
+    chunks: list[str] = [f"{name}: {contract['positive']}".strip()]
     for c in textutil.chunk_body(body):
         chunks.append(f"{name} — {c}")
+    frontmatter = raw[:-len(body)] if body else raw
+    chunks.extend(textutil.chunk_body(frontmatter))
 
     load_spec = {
         "type": "read",
@@ -148,7 +161,8 @@ def card_from_skill(path: Path, priority: int, source: str) -> Card | None:
         model_invocable=model_invocable,
         priority=priority,
         mtime=path.stat().st_mtime if path.exists() else 0.0,
-        chunks=chunks[:6],
+        chunks=chunks,
+        scope_contract=contract,
     )
 
 

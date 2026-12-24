@@ -1,4 +1,8 @@
-"""Per-session state: which capabilities are active, when they were mounted."""
+"""[INPUT]: 依赖 SQLite 会话表和 JSON 标准库。
+[OUTPUT]: 提供会话读取、保存和过期清理。
+[POS]: 持久化边界，保存任务状态及宿主信息。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+"""
 from __future__ import annotations
 
 import json
@@ -26,7 +30,8 @@ def load(conn: sqlite3.Connection, sid: str) -> dict:
 def save(conn: sqlite3.Connection, sid: str, client: str, cwd: str, state: dict) -> None:
     conn.execute(
         "INSERT INTO session(sid, client, cwd, state, updated) VALUES(?,?,?,?,?) "
-        "ON CONFLICT(sid) DO UPDATE SET client=excluded.client, cwd=excluded.cwd, "
+        "ON CONFLICT(sid) DO UPDATE SET client=COALESCE(NULLIF(excluded.client,''),session.client), "
+        "cwd=COALESCE(NULLIF(excluded.cwd,''),session.cwd), "
         "state=excluded.state, updated=excluded.updated",
         (sid, client, cwd or "", json.dumps(state, ensure_ascii=False), time.time()),
     )

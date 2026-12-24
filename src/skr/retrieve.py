@@ -1,11 +1,18 @@
-"""Retrieval: BM25 (FTS5) + optional vectors, fused with RRF."""
+"""[INPUT]: 依赖 SQLite FTS5、textutil 分词及可选向量后端。
+[OUTPUT]: 提供候选检索、适用范围证据及启发式评分。
+[POS]: 检索层按范围块与正文块聚合，供 Router 和评测调用。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+"""
 from __future__ import annotations
 
+import collections
+import json
 import math
+import re
 import sqlite3
 from typing import Any
 
-from . import textutil
+from . import scope as scopeutil, textutil
 
 
 def bm25_search(conn: sqlite3.Connection, prompt: str, limit: int = 40) -> list[tuple[str, float]]:
@@ -14,13 +21,15 @@ def bm25_search(conn: sqlite3.Connection, prompt: str, limit: int = 40) -> list[
     Note: SQLite requires bm25() to run against the fts table alone (no JOIN /
     GROUP BY), so we filter and aggregate in Python afterwards.
     """
-    q = textutil.match_query(prompt)
+    terms = textutil.query_tokens(prompt)[:64]
+    terms.extend("cx_" + item for item in sorted(scopeutil.concepts(prompt)))
+    q = " OR ".join('"' + term + '"' for term in terms)
     if not q:
         return []
     try:
         rows = conn.execute(
-            "SELECT cap_id, bm25(fts_chunk) AS s FROM fts_chunk "
-            "WHERE fts_chunk MATCH ? ORDER BY s LIMIT 800",
+            "SELECT cap_id, ord, bm25(fts_chunk) AS s FROM fts_chunk "
+            "WHERE fts_chunk MATCH ? ORDER BY s LIMIT 2400",
             (q,),
         ).fetchall()
     except sqlite3.OperationalError:
@@ -32,16 +41,20 @@ def bm25_search(conn: sqlite3.Connection, prompt: str, limit: int = 40) -> list[
             "SELECT id FROM capability WHERE enabled=1 AND model_invocable=1"
         )
     }
-    best: dict[str, float] = {}
+    # 同一 Skill 的重复/长正文不累加，入口块与正文分别取最高分。
+    scope_best: dict[str, float] = {}
+    body_best: dict[str, float] = {}
     for r in rows:
         cid = r["cap_id"]
         if cid not in allowed:
             continue
-        score = -float(r["s"])  # bm25() returns negative -> negate, higher is better
-        if score > best.get(cid, 0.0):
-            best[cid] = score
+        score = -float(r["s"])
+        best = scope_best if int(r["ord"]) == 0 else body_best
+        best[cid] = max(best.get(cid, 0.0), score)
 
-    ranked = sorted(best.items(), key=lambda kv: kv[1], reverse=True)[:limit]
+    scores = {cid: 0.7 * scope_best.get(cid, 0.0) + 0.3 * body_best.get(cid, 0.0)
+              for cid in scope_best.keys() | body_best.keys()}
+    ranked = sorted(scores.items(), key=lambda kv: kv[1], reverse=True)[:limit]
     return ranked
 
 
@@ -101,7 +114,7 @@ def search(
     embedder=None,
     limit: int = 30,
 ) -> list[dict[str, Any]]:
-    """Return ranked candidate dicts with a 0..1 confidence score."""
+    """返回带范围证据的 0..1 启发式分数，分数未经概率校准。"""
     cal = float((cfg.get("route") or {}).get("bm25_calibration", 10.0))
     # BM25 magnitudes scale with log(corpus size); normalise so the same
     # thresholds work on a 10-skill toy corpus and on a 1000-skill one.
@@ -112,7 +125,7 @@ def search(
     except Exception:
         n_docs = 328
     cal = max(0.5, cal * math.log(max(2, n_docs) + 1) / math.log(329))
-    bm25 = bm25_search(conn, prompt, limit=40)
+    bm25 = bm25_search(conn, prompt, limit=240)
     vec = vector_search(conn, embedder, prompt, limit=40) if embedder is not None else []
 
     fused = rrf_fuse([bm25, vec]) if (bm25 or vec) else {}
@@ -127,11 +140,71 @@ def search(
         for r in conn.execute("SELECT cap_id, ema FROM prior")
     }
 
+    # 正文偶然命中无法独自决定路由，需查询与入口范围同时匹配。
+    query_concepts = scopeutil.concepts(prompt)
+    literal_terms = set(textutil.query_tokens(prompt))
+    query_terms = literal_terms | {"cx_" + item for item in query_concepts}
+    contracts = {row["cap_id"]: json.loads(row["contract"])
+                 for row in conn.execute("SELECT cap_id,contract FROM scope_contract")}
+    scopes = {}
+    for row in conn.execute(
+        "SELECT f.cap_id, f.text FROM fts_chunk f JOIN capability c ON c.id=f.cap_id "
+        "WHERE f.ord=0 AND c.enabled=1 AND c.model_invocable=1"
+    ):
+        scopes[row["cap_id"]] = set(row["text"].split()) - textutil.QUERY_STOP
+    # ponytail: 仅折叠常规英文复数 s，复杂词形留给后续检索器。
+    def singular(term: str) -> str:
+        if len(term) >= 5 and term.isascii() and term.isalpha() and term.endswith("s") and not term.endswith(("ss", "us", "is")):
+            return term[:-1]
+        return term
+
+    query_terms = {singular(term) for term in query_terms}
+    scopes = {cid: {singular(term) for term in scope} for cid, scope in scopes.items()}
+    frequency = collections.Counter(term for scope in scopes.values() for term in scope)
+    scope_hits = {cid: sorted(query_terms & scopes.get(cid, set())) for cid in fused}
+    # 明确的 /skill 或 $skill 指令确定本轮入口，正文提及的其它名字不扩展选择。
+    command_names = set(re.findall(r"(?<![\w/])[/\$]([\w-]+)(?![\w-])", prompt.lower()))
+    commanded = {cid for cid in scopes if cid.split(":")[-1] in command_names}
+    coverage = {}
+    reasons = {}
+    checks = {}
     scored: list[tuple[str, float]] = []
     for cid, _f in fused.items():
         conf_b = _bm25_conf(bm25_map.get(cid, 0.0), cal)
         conf_v = _vec_conf(vec_map[cid]) if cid in vec_map else 0.0
         conf = max(conf_b, conf_v)
+        scope = scopes.get(cid, set())
+        overlap = len(scope_hits[cid])
+        scope_coverage = overlap / max(1, min(len(query_terms), len(scope)))
+        coverage[cid] = round(scope_coverage, 4)
+        name = cid.split(":")[-1]
+        explicit = scopeutil.contains(prompt, name)
+        specific_terms = sorted(scope, key=lambda t: (frequency[t], t))[:max(1, len(scope) // 2)]
+        specific_hit = bool(set(scope_hits[cid]) & set(specific_terms))
+        primary = set(contracts.get(cid, {}).get("primary", []))
+        matched_primary = query_concepts & primary
+        concept_match = len(matched_primary) >= 2 and len(matched_primary) / max(1, len(primary)) >= 0.5
+        # 单一交付物需有制作动作与另一项交付证据，不能仅凭泛化动词触发。
+        deliverables = {"prototype", "web", "app", "visual", "presentation", "canvas", "document", "game", "banner"}
+        focused_match = contracts.get(cid, {}).get("creates_deliverable", False) and len(primary) == 1 and primary <= deliverables and primary <= query_concepts and "build" in query_concepts and bool(
+            (query_concepts & deliverables) - primary
+        )
+        concept_match = concept_match or focused_match
+        if concept_match:
+            conf = max(conf, 0.55 + 0.2 * len(matched_primary) / len(primary))
+        scope_ok = explicit or concept_match or (overlap >= 2 and scope_coverage >= 0.2 and specific_hit) or (
+            overlap == len(query_terms) and len(query_terms) >= 2
+        )
+        reason, checks[cid] = scopeutil.check(contracts.get(cid, {}), prompt, query_concepts, literal_terms)
+        scope_ok = scope_ok and reason is None
+        if commanded and cid not in commanded:
+            scope_ok = False
+            reason = "explicit_other_skill"
+        if not scope_ok and reason is None:
+            reason = 'insufficient_scope_overlap'
+        reasons[cid] = reason
+        if not scope_ok:
+            conf = 0.0
         if prior.get(cid):
             conf = max(0.0, min(0.99, conf * (1.0 + 0.15 * prior[cid])))
         scored.append((cid, conf))
@@ -155,7 +228,6 @@ def search(
         if not r:
             continue
         try:
-            import json
             load_spec = json.loads(r["load_spec"] or "{}")
         except Exception:
             load_spec = {}
@@ -171,6 +243,10 @@ def search(
                 "bm25": round(bm25_map.get(cid, 0.0), 3),
                 "cos": round(vec_map.get(cid, 0.0), 4) if cid in vec_map else None,
                 "rrf": round(fused.get(cid, 0.0), 5),
+                "scope_hits": scope_hits[cid],
+                "scope_coverage": coverage[cid],
+                "rejected": reasons[cid],
+                "requirements": checks[cid],
             },
         })
     return out

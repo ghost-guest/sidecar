@@ -1,4 +1,8 @@
-"""Adapters: wire skr into Claude Code (hooks) and Codex (wrapper)."""
+"""[INPUT]: 依赖 paths 的宿主路径与 Python 入口。
+[OUTPUT]: 提供客户端 Hook 安装和 UTF-8 wrapper 生成。
+[POS]: 客户端安装层，生成 hook.py 的命令入口。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+"""
 from __future__ import annotations
 
 import json
@@ -31,8 +35,8 @@ def write_wrappers() -> list[Path]:
                 "@echo off\r\n"
                 "setlocal\r\n"
                 f'set "PYTHONPATH={SRC_ROOT};%PYTHONPATH%"\r\n'
-                f'"{py}" -m skr {sub} %*\r\n',
-                encoding="utf-8",
+                f'"{py}" -X utf8 -m skr {sub} %*\r\n',
+                encoding="utf-8", newline="",
             )
             written.append(p)
     else:

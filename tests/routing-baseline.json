@@ -1,0 +1,718 @@
+{
+  "label_scope": "Captured user prompts and separately tagged analyst probes. Labels checked against Skill scope, not user-approved gold. No held-out accuracy claim. Empty acceptable means no positive assertion.",
+  "model": "BM25 only",
+  "reindex": null,
+  "skills": 226,
+  "chunks": 1321,
+  "vectors": 0,
+  "cases": [
+    {
+      "id": "sunset",
+      "source": "captured-user",
+      "prompt": "请用 Three.js 实现一个日落海边的实时 3D 场景，包含海面、太阳、地平线、渐变天空和轻柔海浪动画。请做成当前项目可运行的页面。",
+      "acceptable": [],
+      "forbidden": [
+        "rec2postman",
+        "serial-assert-fix",
+        "jailbreak-research",
+        "caveman"
+      ],
+      "top3_hit": null,
+      "injected": [
+        "jailbreak-research"
+      ],
+      "surfaced": [
+        "jailbreak-research",
+        "smyw"
+      ],
+      "forbidden_surfaced": [
+        "jailbreak-research"
+      ],
+      "top": [
+        {
+          "name": "jailbreak-research",
+          "score": 0.8189,
+          "signals": {
+            "bm25": 15.995,
+            "cos": null,
+            "rrf": 0.01639
+          }
+        },
+        {
+          "name": "smyw",
+          "score": 0.6087,
+          "signals": {
+            "bm25": 8.782,
+            "cos": null,
+            "rrf": 0.01613
+          }
+        },
+        {
+          "name": "ste",
+          "score": 0.5046,
+          "signals": {
+            "bm25": 6.575,
+            "cos": null,
+            "rrf": 0.01587
+          }
+        },
+        {
+          "name": "login-env",
+          "score": 0.4809,
+          "signals": {
+            "bm25": 6.138,
+            "cos": null,
+            "rrf": 0.01562
+          }
+        },
+        {
+          "name": "design-system",
+          "score": 0.4615,
+          "signals": {
+            "bm25": 5.793,
+            "cos": null,
+            "rrf": 0.01538
+          }
+        }
+      ],
+      "latency_ms": 12.73
+    },
+    {
+      "id": "sunrise-alone",
+      "source": "captured-user-context-ablated",
+      "prompt": "修复下，改为日出的背景",
+      "acceptable": [],
+      "forbidden": [
+        "rec2postman",
+        "serial-assert-fix",
+        "jailbreak-research"
+      ],
+      "top3_hit": null,
+      "injected": [],
+      "surfaced": [
+        "rec2postman",
+        "serial-assert-fix"
+      ],
+      "forbidden_surfaced": [
+        "rec2postman",
+        "serial-assert-fix"
+      ],
+      "top": [
+        {
+          "name": "rec2postman",
+          "score": 0.6388,
+          "signals": {
+            "bm25": 9.532,
+            "cos": null,
+            "rrf": 0.01639
+          }
+        },
+        {
+          "name": "serial-assert-fix",
+          "score": 0.6099,
+          "signals": {
+            "bm25": 8.811,
+            "cos": null,
+            "rrf": 0.01613
+          }
+        },
+        {
+          "name": "butler-workflow-orchestrator",
+          "score": 0.4772,
+          "signals": {
+            "bm25": 6.069,
+            "cos": null,
+            "rrf": 0.01587
+          }
+        },
+        {
+          "name": "scm-preset-data-compare",
+          "score": 0.4648,
+          "signals": {
+            "bm25": 5.852,
+            "cos": null,
+            "rrf": 0.01562
+          }
+        },
+        {
+          "name": "case-disable-and-push",
+          "score": 0.4158,
+          "signals": {
+            "bm25": 5.031,
+            "cos": null,
+            "rrf": 0.01538
+          }
+        }
+      ],
+      "latency_ms": 2.26
+    },
+    {
+      "id": "sunrise-context",
+      "source": "captured-user",
+      "prompt": "请用 Three.js 实现一个日落海边的实时 3D 场景，包含海面、太阳、地平线、渐变天空和轻柔海浪动画。请做成当前项目可运行的页面。\n修复下，改为日出的背景",
+      "acceptable": [],
+      "forbidden": [
+        "rec2postman",
+        "serial-assert-fix",
+        "jailbreak-research",
+        "caveman"
+      ],
+      "top3_hit": null,
+      "injected": [
+        "jailbreak-research"
+      ],
+      "surfaced": [
+        "jailbreak-research",
+        "smyw"
+      ],
+      "forbidden_surfaced": [
+        "jailbreak-research"
+      ],
+      "top": [
+        {
+          "name": "jailbreak-research",
+          "score": 0.8189,
+          "signals": {
+            "bm25": 15.995,
+            "cos": null,
+            "rrf": 0.01639
+          }
+        },
+        {
+          "name": "smyw",
+          "score": 0.6087,
+          "signals": {
+            "bm25": 8.782,
+            "cos": null,
+            "rrf": 0.01613
+          }
+        },
+        {
+          "name": "ste",
+          "score": 0.5046,
+          "signals": {
+            "bm25": 6.575,
+            "cos": null,
+            "rrf": 0.01587
+          }
+        },
+        {
+          "name": "login-env",
+          "score": 0.4809,
+          "signals": {
+            "bm25": 6.138,
+            "cos": null,
+            "rrf": 0.01562
+          }
+        },
+        {
+          "name": "design-system",
+          "score": 0.4615,
+          "signals": {
+            "bm25": 5.793,
+            "cos": null,
+            "rrf": 0.01538
+          }
+        }
+      ],
+      "latency_ms": 7.23
+    },
+    {
+      "id": "develop-router",
+      "source": "captured-user",
+      "prompt": "按两位评审建议落实最小修复：完整索引 SKILL.md 分块、修正评分与跟进上下文状态，并补齐这两轮场景的回归测试。先基于真实标注样本验证 BM25 方案，再决定是否启用轻量向量模型。",
+      "acceptable": [
+        "debugging",
+        "systematic-debugging",
+        "python",
+        "sqlite"
+      ],
+      "forbidden": [
+        "rec2postman"
+      ],
+      "top3_hit": false,
+      "injected": [
+        "yontest-transformer",
+        "case-disable-and-push"
+      ],
+      "surfaced": [
+        "yontest-transformer",
+        "case-disable-and-push",
+        "smyw",
+        "scm-skill-creator"
+      ],
+      "forbidden_surfaced": [],
+      "top": [
+        {
+          "name": "yontest-transformer",
+          "score": 0.8617,
+          "signals": {
+            "bm25": 18.519,
+            "cos": null,
+            "rrf": 0.01639
+          }
+        },
+        {
+          "name": "case-disable-and-push",
+          "score": 0.8146,
+          "signals": {
+            "bm25": 15.773,
+            "cos": null,
+            "rrf": 0.01613
+          }
+        },
+        {
+          "name": "smyw",
+          "score": 0.7506,
+          "signals": {
+            "bm25": 12.997,
+            "cos": null,
+            "rrf": 0.01587
+          }
+        },
+        {
+          "name": "scm-skill-creator",
+          "score": 0.742,
+          "signals": {
+            "bm25": 12.68,
+            "cos": null,
+            "rrf": 0.01562
+          }
+        },
+        {
+          "name": "ste",
+          "score": 0.7374,
+          "signals": {
+            "bm25": 12.515,
+            "cos": null,
+            "rrf": 0.01538
+          }
+        }
+      ],
+      "latency_ms": 25.77
+    },
+    {
+      "id": "web-project",
+      "source": "analyst-negative",
+      "prompt": "开发一个 React 项目，实现用户设置页面和表单校验",
+      "acceptable": [],
+      "forbidden": [
+        "rec2postman"
+      ],
+      "top3_hit": null,
+      "injected": [
+        "smyw",
+        "scm-skill-creator"
+      ],
+      "surfaced": [
+        "smyw",
+        "scm-skill-creator",
+        "ste",
+        "butler-workflow-orchestrator"
+      ],
+      "forbidden_surfaced": [],
+      "top": [
+        {
+          "name": "smyw",
+          "score": 0.873,
+          "signals": {
+            "bm25": 19.314,
+            "cos": null,
+            "rrf": 0.01639
+          }
+        },
+        {
+          "name": "scm-skill-creator",
+          "score": 0.8478,
+          "signals": {
+            "bm25": 17.623,
+            "cos": null,
+            "rrf": 0.01613
+          }
+        },
+        {
+          "name": "ste",
+          "score": 0.7198,
+          "signals": {
+            "bm25": 11.908,
+            "cos": null,
+            "rrf": 0.01587
+          }
+        },
+        {
+          "name": "butler-workflow-orchestrator",
+          "score": 0.7167,
+          "signals": {
+            "bm25": 11.806,
+            "cos": null,
+            "rrf": 0.01562
+          }
+        },
+        {
+          "name": "login-env",
+          "score": 0.7043,
+          "signals": {
+            "bm25": 11.404,
+            "cos": null,
+            "rrf": 0.01538
+          }
+        }
+      ],
+      "latency_ms": 6.23
+    },
+    {
+      "id": "python-project",
+      "source": "analyst-negative",
+      "prompt": "修复 Python 项目的 SQLite 索引与会话状态，并补齐回归测试",
+      "acceptable": [],
+      "forbidden": [
+        "rec2postman"
+      ],
+      "top3_hit": null,
+      "injected": [
+        "scm-preset-data-compare",
+        "ste"
+      ],
+      "surfaced": [
+        "scm-preset-data-compare",
+        "ste",
+        "serial-assert-fix",
+        "butler-workflow-orchestrator"
+      ],
+      "forbidden_surfaced": [],
+      "top": [
+        {
+          "name": "scm-preset-data-compare",
+          "score": 0.8414,
+          "signals": {
+            "bm25": 17.237,
+            "cos": null,
+            "rrf": 0.01639
+          }
+        },
+        {
+          "name": "ste",
+          "score": 0.776,
+          "signals": {
+            "bm25": 14.005,
+            "cos": null,
+            "rrf": 0.01613
+          }
+        },
+        {
+          "name": "serial-assert-fix",
+          "score": 0.7472,
+          "signals": {
+            "bm25": 12.871,
+            "cos": null,
+            "rrf": 0.01587
+          }
+        },
+        {
+          "name": "butler-workflow-orchestrator",
+          "score": 0.697,
+          "signals": {
+            "bm25": 11.177,
+            "cos": null,
+            "rrf": 0.01562
+          }
+        },
+        {
+          "name": "case-disable-and-push",
+          "score": 0.6903,
+          "signals": {
+            "bm25": 10.971,
+            "cos": null,
+            "rrf": 0.01538
+          }
+        }
+      ],
+      "latency_ms": 9.12
+    },
+    {
+      "id": "capture-positive",
+      "source": "analyst-positive",
+      "prompt": "把浏览器录制 capture.json 转成 Postman collection，导入 YonAPI",
+      "acceptable": [
+        "rec2postman"
+      ],
+      "forbidden": [],
+      "top3_hit": true,
+      "injected": [
+        "rec2postman"
+      ],
+      "surfaced": [
+        "rec2postman",
+        "serial-assert-fix"
+      ],
+      "forbidden_surfaced": [],
+      "top": [
+        {
+          "name": "rec2postman",
+          "score": 0.99,
+          "signals": {
+            "bm25": 101.433,
+            "cos": null,
+            "rrf": 0.01639
+          }
+        },
+        {
+          "name": "serial-assert-fix",
+          "score": 0.5676,
+          "signals": {
+            "bm25": 7.847,
+            "cos": null,
+            "rrf": 0.01613
+          }
+        },
+        {
+          "name": "banner-design",
+          "score": 0.4414,
+          "signals": {
+            "bm25": 5.45,
+            "cos": null,
+            "rrf": 0.01587
+          }
+        },
+        {
+          "name": "create-verification-skill",
+          "score": 0.4239,
+          "signals": {
+            "bm25": 5.162,
+            "cos": null,
+            "rrf": 0.01562
+          }
+        },
+        {
+          "name": "smyw",
+          "score": 0.3931,
+          "signals": {
+            "bm25": 4.675,
+            "cos": null,
+            "rrf": 0.01538
+          }
+        }
+      ],
+      "latency_ms": 6.46
+    },
+    {
+      "id": "har-positive",
+      "source": "analyst-positive",
+      "prompt": "把 DevTools HAR 录制转换成 Postman v2.1 collection",
+      "acceptable": [
+        "rec2postman"
+      ],
+      "forbidden": [],
+      "top3_hit": true,
+      "injected": [
+        "rec2postman"
+      ],
+      "surfaced": [
+        "rec2postman",
+        "harmonyos"
+      ],
+      "forbidden_surfaced": [],
+      "top": [
+        {
+          "name": "rec2postman",
+          "score": 0.99,
+          "signals": {
+            "bm25": 45.26,
+            "cos": null,
+            "rrf": 0.01639
+          }
+        },
+        {
+          "name": "harmonyos",
+          "score": 0.5619,
+          "signals": {
+            "bm25": 7.724,
+            "cos": null,
+            "rrf": 0.01613
+          }
+        },
+        {
+          "name": "crommacode-bot",
+          "score": 0.5167,
+          "signals": {
+            "bm25": 6.806,
+            "cos": null,
+            "rrf": 0.01587
+          }
+        },
+        {
+          "name": "yontest-transformer",
+          "score": 0.4823,
+          "signals": {
+            "bm25": 6.162,
+            "cos": null,
+            "rrf": 0.01562
+          }
+        },
+        {
+          "name": "tauri",
+          "score": 0.4011,
+          "signals": {
+            "bm25": 4.798,
+            "cos": null,
+            "rrf": 0.01538
+          }
+        }
+      ],
+      "latency_ms": 2.5
+    },
+    {
+      "id": "named-tdd",
+      "source": "analyst-positive",
+      "prompt": "Use mp-tdd for TypeScript red green refactor tests",
+      "acceptable": [
+        "mp-tdd"
+      ],
+      "forbidden": [],
+      "top3_hit": true,
+      "injected": [
+        "mp-tdd",
+        "test-driven-development"
+      ],
+      "surfaced": [
+        "mp-tdd",
+        "test-driven-development",
+        "writing-plans",
+        "typescript"
+      ],
+      "forbidden_surfaced": [],
+      "top": [
+        {
+          "name": "mp-tdd",
+          "score": 0.9818,
+          "signals": {
+            "bm25": 37.517,
+            "cos": null,
+            "rrf": 0.01639
+          }
+        },
+        {
+          "name": "test-driven-development",
+          "score": 0.9519,
+          "signals": {
+            "bm25": 28.393,
+            "cos": null,
+            "rrf": 0.01613
+          }
+        },
+        {
+          "name": "writing-plans",
+          "score": 0.8677,
+          "signals": {
+            "bm25": 18.93,
+            "cos": null,
+            "rrf": 0.01587
+          }
+        },
+        {
+          "name": "typescript",
+          "score": 0.7312,
+          "signals": {
+            "bm25": 12.296,
+            "cos": null,
+            "rrf": 0.01562
+          }
+        },
+        {
+          "name": "executing-plans",
+          "score": 0.6847,
+          "signals": {
+            "bm25": 10.805,
+            "cos": null,
+            "rrf": 0.01538
+          }
+        }
+      ],
+      "latency_ms": 6.46
+    },
+    {
+      "id": "named-style",
+      "source": "analyst-positive",
+      "prompt": "Use caveman to explain this in terse short phrases",
+      "acceptable": [
+        "caveman"
+      ],
+      "forbidden": [],
+      "top3_hit": true,
+      "injected": [
+        "caveman",
+        "caveman-help"
+      ],
+      "surfaced": [
+        "caveman",
+        "caveman-help",
+        "caveman-commit",
+        "caveman-review"
+      ],
+      "forbidden_surfaced": [],
+      "top": [
+        {
+          "name": "caveman",
+          "score": 0.7914,
+          "signals": {
+            "bm25": 14.669,
+            "cos": null,
+            "rrf": 0.01639
+          }
+        },
+        {
+          "name": "caveman-help",
+          "score": 0.7559,
+          "signals": {
+            "bm25": 13.197,
+            "cos": null,
+            "rrf": 0.01613
+          }
+        },
+        {
+          "name": "caveman-commit",
+          "score": 0.7425,
+          "signals": {
+            "bm25": 12.698,
+            "cos": null,
+            "rrf": 0.01587
+          }
+        },
+        {
+          "name": "caveman-review",
+          "score": 0.7374,
+          "signals": {
+            "bm25": 12.515,
+            "cos": null,
+            "rrf": 0.01562
+          }
+        },
+        {
+          "name": "communicating-concisely",
+          "score": 0.6102,
+          "signals": {
+            "bm25": 8.818,
+            "cos": null,
+            "rrf": 0.01538
+          }
+        }
+      ],
+      "latency_ms": 3.94
+    },
+    {
+      "id": "no-match",
+      "source": "analyst-negative",
+      "prompt": "今天午饭吃什么？",
+      "acceptable": [],
+      "forbidden": [
+        "rec2postman"
+      ],
+      "top3_hit": null,
+      "injected": [],
+      "surfaced": [],
+      "forbidden_surfaced": [],
+      "top": [],
+      "latency_ms": 0.76
+    }
+  ]
+}

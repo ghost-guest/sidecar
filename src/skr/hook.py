@@ -1,8 +1,7 @@
-"""Hook handlers: stdin JSON payload -> stdout hook JSON.
-
-Claude Code calls `skr hook claude` on UserPromptSubmit / SessionStart /
-PostToolUse.  We try the daemon first (fast path) and fall back to an
-in-process Router so the hook never fails open or closed silently.
+"""[INPUT]: 依赖 daemon、Router、indexer 和宿主事件。
+[OUTPUT]: 提供三类生命周期事件的 JSON 处理。
+[POS]: Hook 边界，将真实读取反馈送入会话状态。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
 """
 from __future__ import annotations
 
@@ -10,6 +9,7 @@ import json
 import os
 import sys
 import threading
+import uuid
 
 from . import config as cfgmod
 from . import daemon, db, indexer, paths, router as routermod, textutil
@@ -30,8 +30,8 @@ def _sid(payload: dict) -> str:
     sid = payload.get("session_id") or payload.get("sessionId")
     if sid:
         return str(sid)
-    cwd = payload.get("cwd") or ""
-    return "claude:" + textutil.sha1(cwd)[:16]
+    # 宿主未提供会话标识时按独立请求处理，避免同目录会话串扰。
+    return "stateless:" + uuid.uuid4().hex
 
 
 def _user_prompt(payload: dict, state, cfg: dict) -> dict:
@@ -78,14 +78,16 @@ def _post_tool(payload: dict, state, cfg: dict) -> dict:
     try:
         with state.lock:
             rows = state.conn.execute(
-                "SELECT id, paths FROM capability WHERE paths LIKE ?", (f"%{path}%",)
+                "SELECT id, paths FROM capability WHERE enabled=1 AND model_invocable=1"
             ).fetchall()
             for r in rows:
                 try:
                     ps = json.loads(r["paths"] or "[]")
                 except Exception:
                     ps = []
-                if os.path.realpath(path) in {os.path.realpath(p) for p in ps}:
+                if os.path.normcase(os.path.realpath(path)) in {
+                    os.path.normcase(os.path.realpath(p)) for p in ps
+                }:
                     state.router.mark_loaded(sid, r["id"])
                     break
     except Exception:

@@ -1,8 +1,7 @@
-"""Policy: turn retrieved candidates into an inject / hint / drop decision.
-
-Also owns the session state machine:
-    suggested -> loaded -> active -> (dormant)
-and keeps a mounted capability from being re-injected every turn.
+"""[INPUT]: 依赖候选分数、会话状态和配置阈值。
+[OUTPUT]: 提供 inject、hint、sticky 及待加载状态。
+[POS]: 决策层，供 Router 和离线评测共用。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
 """
 from __future__ import annotations
 
@@ -55,11 +54,11 @@ def decide(
     hint_thr = float(rcfg.get("hint_threshold", 0.55)) + _bias(cfg, client)
     max_inject = int(rcfg.get("max_inject_skills", 2))
     max_tokens = int(rcfg.get("max_inject_tokens", 400))
-    drift_thr = float(rcfg.get("drift_threshold", 0.35))
     remind_every = int(rcfg.get("sticky_reminder_every", 10))
 
     turn = int(state.get("turn", 0)) + 1
     active: dict = dict(state.get("active") or {})
+    pending: dict = dict(state.get("pending") or {})
 
     inject: list[dict] = []
     hint: list[dict] = []
@@ -69,21 +68,16 @@ def decide(
     now = time.time()
     by_id = {c["id"]: c for c in candidates}
 
-    # Age the active set. A mounted skill stays mounted while retrieval keeps
-    # finding it (it is simply not injected again). Only after it has been
-    # absent from the candidate list for several consecutive turns do we let
-    # it go dormant, so a later re-match can inject it again.
-    # (Short follow-ups like "再加一页" have no lexical overlap with the first
-    # message; never treat one low-similarity turn as a topic change.)
+    # 任务锚点由 Router 合并检索，连续低于提示阈值的技能退出 active。
     for cid in list(active.keys()):
         info = active[cid]
         info["turns"] = int(info.get("turns", 0)) + 1
-        if cid in by_id:
+        if float(by_id.get(cid, {}).get("score", 0.0)) >= hint_thr:
             info["miss"] = 0
         else:
             info["miss"] = int(info.get("miss", 0)) + 1
-            if info["miss"] >= 3 or info["turns"] > 60:
-                active.pop(cid, None)
+        if info["miss"] >= 3 or info["turns"] > 60:
+            active.pop(cid, None)
         anchor = info.get("anchor", "")
         if anchor:
             info["last_sim"] = round(textutil.lexical_similarity(prompt, anchor), 3)
@@ -96,7 +90,7 @@ def decide(
     for c in candidates:
         cid = c["id"]
         score = float(c.get("score", 0.0))
-        if cid in active:
+        if cid in active and score >= hint_thr and int(active[cid].get("used", 0)) > 0:
             sticky.append(c)
             continue
         if score >= inject_bar:
@@ -128,17 +122,18 @@ def decide(
         blocks.append(_hint_block(hint))
 
     # every N turns, remind the model what is still mounted (≤30 tokens)
-    if remind_every and turn % remind_every == 0 and active:
-        names = ", ".join(
-            by_id[cid]["name"] if cid in by_id else cid for cid in list(active)[:8]
-        )
+    if remind_every and turn % remind_every == 0 and sticky:
+        names = ", ".join(c["name"] for c in sticky[:8])
         blocks.append(f"[skr] 当前已挂载技能: {names}")
 
-    # mount newly injected ones
+    # 注入只是建议，Read/显式 load 后才进入 active。
+    pending = {cid: info for cid, info in pending.items()
+               if turn - int(info.get("injected_turn", 0)) <= 2}
     for c in inject:
-        active[c["id"]] = {
+        pending[c["id"]] = {
             "at": now,
-            "anchor": prompt[:500],
+            "anchor": " ".join(textutil.query_tokens(prompt)[:96]),
+            "prompt_hash": textutil.sha1(prompt),
             "turns": 0,
             "injected_turn": turn,
             "score": c["score"],
@@ -152,4 +147,5 @@ def decide(
         "drop": dropped,
         "context": "\n".join(blocks).strip(),
         "active": active,
+        "pending": pending,
     }

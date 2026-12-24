@@ -1,4 +1,8 @@
-"""skr CLI."""
+"""[INPUT]: 依赖配置、索引、Router 和客户端适配器。
+[OUTPUT]: 提供 skr 命令行入口。
+[POS]: 命令分发层，协调 Sidecar 各运行入口。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+"""
 from __future__ import annotations
 
 import argparse
@@ -180,6 +184,7 @@ def cmd_doctor(args) -> int:
         "wrapper": hk["wrapper_exists"],
         "issues": issues,
     }
+    conn.close()
     if args.json:
         _print_json(checks)
     else:
@@ -262,6 +267,7 @@ def cmd_stats(args) -> int:
         "prior_top": {r["cap_id"]: round(r["ema"], 2) for r in recent},
         "size_mb": round(paths.db_path().stat().st_size / 1e6, 2) if paths.db_path().exists() else 0,
     }
+    conn.close()
     if args.json:
         _print_json(out)
     else:

@@ -1,4 +1,8 @@
-"""Configuration loading + footprint tier detection."""
+"""[INPUT]: 依赖 tomllib 与 paths 用户配置路径。
+[OUTPUT]: 提供配置合并、资源档位和路由阈值。
+[POS]: 配置层，为索引和路由提供运行参数。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+"""
 from __future__ import annotations
 
 import copy

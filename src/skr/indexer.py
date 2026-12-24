@@ -1,4 +1,8 @@
-"""Index builder: scan sources -> capability cards -> chunks/fts/vectors."""
+"""[INPUT]: 依赖 scan 能力卡、SQLite 与可选向量后端。
+[OUTPUT]: 提供版本化全文分块及增量索引。
+[POS]: 索引写入层，保留会话与反馈表。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+"""
 from __future__ import annotations
 
 import json
@@ -7,7 +11,7 @@ import time
 from pathlib import Path
 
 from . import config as cfgmod
-from . import db, paths, scan, textutil
+from . import db, paths, scan, scope, textutil
 
 
 def skill_fingerprint(roots) -> tuple[str, list[tuple[Path, int, str]]]:
@@ -83,9 +87,11 @@ def build(
 
     fp_skills, files = skill_fingerprint(roots)
     fp_mcp = mcp_fingerprint(mcp_paths)
-    fp = textutil.sha1(fp_skills + "|" + fp_mcp + f"|mcp={int(bool(with_mcp))}")
+    index_version = "scope-contract-v7"
+    rebuild_chunks = force or db.meta_get(conn, "index_version") != index_version
+    fp = textutil.sha1(index_version + "|" + fp_skills + "|" + fp_mcp + f"|mcp={int(bool(with_mcp))}")
 
-    if not force and db.meta_get(conn, "fingerprint") == fp:
+    if not rebuild_chunks and db.meta_get(conn, "fingerprint") == fp:
         return {"changed": False, "generation": db.generation(conn), "skills": 0,
                 "mcp_tools": 0, "ms": int((time.time() - t0) * 1000)}
 
@@ -117,7 +123,7 @@ def build(
 
     for card in all_cards:
         row = existing.get(card.id)
-        same = bool(row and row["content_hash"] == card.content_hash and row["enabled"])
+        same = bool(not rebuild_chunks and row and row["content_hash"] == card.content_hash and row["enabled"])
         conn.execute(
             """
             INSERT INTO capability(id, kind, name, summary, triggers, body_digest, load_spec,
@@ -153,6 +159,10 @@ def build(
 
     # (re)build chunks + fts for changed cards
     for card in upserted:
+        conn.execute(
+            "INSERT OR REPLACE INTO scope_contract(cap_id, contract) VALUES(?,?)",
+            (card.id, json.dumps(card.scope_contract, ensure_ascii=False)),
+        )
         conn.execute("DELETE FROM fts_chunk WHERE cap_id=?", (card.id,))
         conn.execute("DELETE FROM chunk WHERE cap_id=?", (card.id,))
         conn.execute("DELETE FROM vector WHERE cap_id=?", (card.id,))
@@ -164,7 +174,7 @@ def build(
             chunk_id = cur.lastrowid
             conn.execute(
                 "INSERT INTO fts_chunk(rowid, text, cap_id, ord) VALUES(?,?,?,?)",
-                (chunk_id, textutil.fts_tokens(text), card.id, ord_),
+                (chunk_id, scope.indexed(text) if ord_ == 0 else textutil.fts_tokens(text), card.id, ord_),
             )
     for cid in vanished:
         conn.execute("DELETE FROM fts_chunk WHERE cap_id=?", (cid,))
@@ -176,6 +186,7 @@ def build(
     if embedder is not None and upserted:
         vectors = _embed_cards(conn, embedder, [c.id for c in upserted])
 
+    db.meta_set(conn, "index_version", index_version)
     db.meta_set(conn, "fingerprint", fp)
     db.meta_set(conn, "mcp_fingerprint", fp_mcp)
     db.meta_set(conn, "indexed_at", str(time.time()))

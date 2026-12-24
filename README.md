@@ -2,7 +2,7 @@
 
 **skr — Skill Router Sidecar**：本地能力路由服务，**每一轮对话**自动判断该用哪些 Skill / MCP 工具，跨 agent、跨平台（macOS / Windows / Linux）。
 
-> 默认不调用任何模型、不联网：`lean` 档就是纯 Python 标准库（索引 5.6MB，常驻 34MB）。
+> 默认不调用任何模型、不联网：`lean` 档只依赖 Python 标准库；索引体积随本机 Skill 全文数量变化。
 > 已用 Claude Code 2.1.318 实测：`UserPromptSubmit` hook 注入的 `[skr]` 上下文能被模型看到。
 
 - 计划与设计依据：[PLAN.md](./PLAN.md)
@@ -19,24 +19,24 @@
 
 - 技能越装越多，模型想不起来用哪个；系统提示里那一次性的技能列表，聊几轮就"失忆"了
 - **每轮都被 hook 强推一次**（不是靠模型自觉调用工具）
-- 触发过的技能会进入会话状态，**不会每轮重复刷屏，也不会聊着聊着就丢**
+- 建议技能进入 pending，真实读取或显式加载后进入 active，同任务短跟进复用任务锚点
 - 新增技能 / 新增 MCP server **自动发现**（60s 轮询 + 首轮快检 + 命中回填）
 - 默认零依赖、零模型、离线：`lean` 档就是纯标准库
 
-## 验收实测（本机 M1 / 16GB / macOS 26.6，2026-12-24）
+## 验收实测（Windows，2026-12-24）
 
 | 项 | 结果 |
 |---|---|
-| 索引 | 1316 项能力（328 技能 + 988 MCP 工具），2836 chunk / 2836 向量 |
-| 索引体积 | `standard` 13.8 MB（含向量），`lean` 5.6 MB |
-| 索引耗时 | 扫描 + FTS 28 s；向量 2836 chunk 约 5 min（仅首次 / 变更时） |
-| hook 热路径 | 90 ms 端到端（含 Python 启动）；daemon p50 12 ms / p95 14 ms |
-| 内存 | `lean` 33.6 MB RSS；`standard` ≈ 590 MB RSS（模型加载后） |
-| 20 轮连续会话 | 同一技能 0 次重复注入；无相关轮次 0 注入 |
-| 评测（269 条合成基线） | Hit@1 85.5% / Hit@3 86.2% / MRR 0.862 |
+| 索引 | 226 个本机 Skill，3204 全文块（另接 3 个 fastsh MCP 工具），0 向量 |
+| 索引体积 | `lean` 17.79 MB（本机生产库） |
+| 全量重建 | 229 项能力约 28.4 s；无模型、含 fastsh MCP 发现 |
+| hook 热路径 | 10 条实机 wrapper 路由中位 144.71 ms；离线 30 条评测中位 84.48 ms |
+| 内存与 CPU | 采样 RSS 53.9 MB，系统内存 74.0%，1 秒空闲 CPU 0.0% |
+| 两轮连续会话 | 日落请求提示 `100x`，模拟 Read 后日出修改保持 `100x` active；独立会话不继承 |
+| 标注回归 | 35 项单元检查通过；30 条标注 strict 通过（无留出集准确率结论） |
 | 安装包 | wheel 41 KB（纯 Python、零依赖；`uv build` 生成） |
 | 自动发现 | 新增/删除 SKILL.md 下一轮 `build()` 即生效（generation+1） |
-| Claude Code 实测 | 2.1.318 `claude -p` 触发 hook，模型确实收到并复述了 `[skr]` 注入（2026-12-24） |
+| 用户级 Hook | OpenBitFun 的 UserPromptSubmit、SessionStart、PostToolUse 已接入，项目级 Hook 关闭 |
 
 ## 安装
 
@@ -79,6 +79,31 @@ Windows 注意事项：
 
 没有匹配就不注入（零开销）。
 
+## 全文检索与路由验证
+
+`SKILL.md` 的完整 frontmatter 和正文均保存为 SQLite 分块。范围块使用完整名称、description 和适用章节，正文按标题和段落完整分块。`scope_contract` 保存带正文行号的正向范围、排除条款、运行依赖和必要条件。索引版本变化会刷新旧分块，保留会话和反馈。
+
+BM25 对范围块最高分与正文块最高分按 0.7 / 0.3 加权，同一技能的重复段落取最高分。候选还需通过范围词重叠检查。输出分数属于启发式评分，尚未经概率校准。RRF 仅作为诊断信号。
+
+范围条件从全文的适用声明、转换任务两端和入口意图提取。平台条件、源格式、目标格式和动作分别检查。仅文档明确列出的离线输入可替代在线平台定位，cookie、登录和 Python 等运行依赖只保存证据。旧 `route.scope_requirements` 已停止参与评分。
+
+中文和英文通过同一小型概念词表扩展 BM25。单一交付物的跨语言命中还要求制作动作和另一项交付证据，抽取结果带原文证据。脚本改写意图要求改写、修复等动作与脚本或断言对象同现；仅出现“后置断言失败”等症状不构成命中。概念命中分数与 BM25 共同参与排序，通过范围检查后才可提示。规则覆盖常见结构，复杂 Markdown、隐含语义和否定仍有启发式边界。
+
+短跟进使用同会话、同工作区的原文任务锚点。建议提示进入 pending，收到 Read 反馈后进入 active，后续按 sticky 延续。`/skill` 或 `$skill` 的显式命令限制本轮入口。路由只提供建议，实际技能读取和工具执行由宿主完成。
+
+用户级 OpenBitFun Hooks 使用 `%APPDATA%/openbitfun/config/hooks.json`，三个事件分别调用 `skr-hook-claude.cmd user-prompt`、`session-start`、`post-tool`。`PostToolUse` 的读取反馈用于确认 Skill 已加载。
+
+```sh
+PYTHONPATH=src python -m unittest discover -s tests -v
+PYTHONPATH=src python tests/evaluate_routing.py --reindex --check --output tests/routing-after.json
+PYTHONPATH=src python tests/evaluate_routing.py --strict --output tests/routing-after.json
+PYTHONPATH=src python tests/verify_runtime.py
+```
+
+`--check` 检查明确标注的禁选技能及录制转换正例。`--strict` 对每条带 acceptable 的样本要求至少一个可接受技能出现在 inject 或 hint。acceptable 表示可选集合。所有正例也有通过断言，防止以全部拒绝通过检查。
+
+评测样本区分真实用户请求与分析探针，共用已安装技能语料，尚无留出集准确率结论。`sunrise-context` 是静态拼接消融。`verify_runtime.py` 通过已安装 wrapper 连续发送两轮事件和模拟 Read 反馈，检查真实 daemon 的会话、sticky、隔离和资源，写入独立测试会话。回放覆盖事件链路，技能执行和业务 MCP 调用需另行实测。
+
 ## 命令
 
 | 命令 | 作用 |
@@ -101,7 +126,7 @@ Windows 注意事项：
 
 | 档 | 自动条件 | 组成 | 磁盘 | 峰值 RSS（实测） |
 |---|---|---|---|---|
-| `lean` | 内存 < 12GB | 纯 BM25 + 关键词（无模型） | ~5MB | ~40MB |
+| `lean` | 内存 < 12GB | 纯 BM25 + 关键词（无模型） | ~18MB（本机 226 Skill 全文） | ~54MB |
 | `standard` | 12–24GB（本机 16GB 默认） | + e5-small int8 向量（384维） | ~50MB + 130MB 模型 | ~600MB |
 | `strong` | > 24GB 且手动 | 上面 + 可选 LLM 重排 | 同上 | ~600MB |
 
@@ -187,6 +212,7 @@ src/skr/
   indexer.py    # 增量索引（fingerprint + generation）
   embed.py      # 可选 ONNX embedding
   retrieve.py   # BM25 + 向量 + RRF
+  scope.py      # 全文范围契约提取与检查
   policy.py     # 三档决策 + 会话状态机
   session.py / router.py / daemon.py / hook.py / adapters.py / cli.py / eval.py
 ```
