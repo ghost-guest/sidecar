@@ -1,9 +1,12 @@
-# skr — Skill Router Sidecar
+# sidecar
 
-本地能力路由服务：**每一轮对话**自动判断该用哪些 Skill / MCP 工具，跨 agent、跨平台（macOS / Windows / Linux）。
+**skr — Skill Router Sidecar**：本地能力路由服务，**每一轮对话**自动判断该用哪些 Skill / MCP 工具，跨 agent、跨平台（macOS / Windows / Linux）。
+
+> 默认不调用任何模型、不联网：`lean` 档就是纯 Python 标准库（索引 5.6MB，常驻 34MB）。
+> 已用 Claude Code 2.1.318 实测：`UserPromptSubmit` hook 注入的 `[skr]` 上下文能被模型看到。
 
 - 计划与设计依据：[PLAN.md](./PLAN.md)
-- 版本：0.1.0
+- 版本：0.1.0（`dist/skr-0.1.0-py3-none-any.whl`，41KB，零依赖）
 
 ```
            Claude Code hook ─┐
@@ -33,6 +36,7 @@
 | 评测（269 条合成基线） | Hit@1 85.5% / Hit@3 86.2% / MRR 0.862 |
 | 安装包 | `dist/skr-0.1.0-py3-none-any.whl` 41 KB（零依赖） |
 | 自动发现 | 新增/删除 SKILL.md 下一轮 `build()` 即生效（generation+1） |
+| Claude Code 实测 | 2.1.318 `claude -p` 触发 hook，模型确实收到并复述了 `[skr]` 注入（2026-12-24） |
 
 ## 安装
 
