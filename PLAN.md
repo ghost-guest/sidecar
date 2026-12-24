@@ -442,3 +442,21 @@ sidecar/
 ## 附：不做成 MCP-first 的理由（留档）
 
 MCP 工具的调用权在模型手里 —— 模型必须"先想起来"调 `skill_route`。而本工具要解决的恰恰是"模型想不起来"。hook 是服务端强推，模型无权跳过，这是确定性注入的唯一位置。MCP 通道保留，用于：无 hook 的客户端、以及把几十个 MCP 工具收敛为元工具（M4）。
+
+---
+
+## 13. 实现状态（2026-12-24）
+
+v0.1.0 已在本机跑通（macOS M1 / 16 GB）：
+
+- **M0** lean 档：零依赖 BM25 + 触发词 + 会话状态 → 索引 5.6 MB / RSS 33.6 MB ✅
+- **M1** 向量 + Claude Code `UserPromptSubmit` hook：e5-small int8 384 维；hook 热路径 90 ms；daemon p50 12 ms / p95 14 ms ✅
+- **M2** MCP 采集：22 个 server → 988 个工具，`tools/list` 3 s 超时并行探测，1 h 缓存；会话状态机 + 决策缓存；Windows 脚本已写（未在 Windows 实测，⚠️ 需在 Windows 机器上跑 `install.ps1` 验收） ✅/⚠️
+- **M3** 评测：`skr eval mine/run`，本机真实命中样本不足 → 合成 269 条基线（Hit@1 85.5%）；Codex wrapper 已写（`skr install codex`） ✅/⚠️
+- **M4** `skr stats` + README；MCP 代理模式（meta-tool 收敛）**未做**，留作 v0.2
+
+实测偏差与决策：
+
+- `standard` 档峰值 RSS 实测 ≈ 590 MB（不是设计预估的 180 MB）→ 自动降级阈值提到 12 GB，<12 GB 走 lean
+- 索引体积 13.8 MB（含 2836 条 × 384 维向量）略超 8 MB 目标，低于 20 MB 上限
+- `drift` 判定改成"连续 3 轮检索不到才休眠"，避免短追问被误判为换话题
