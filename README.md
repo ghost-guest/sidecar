@@ -6,7 +6,7 @@
 > 已用 Claude Code 2.1.318 实测：`UserPromptSubmit` hook 注入的 `[skr]` 上下文能被模型看到。
 
 - 计划与设计依据：[PLAN.md](./PLAN.md)
-- 版本：0.1.0（`dist/skr-0.1.0-py3-none-any.whl`，41KB，零依赖）
+- 版本：0.1.0（`uv build` 产出单文件 wheel，约 41KB，零依赖）
 
 ```
            Claude Code hook ─┐
@@ -34,7 +34,7 @@
 | 内存 | `lean` 33.6 MB RSS；`standard` ≈ 590 MB RSS（模型加载后） |
 | 20 轮连续会话 | 同一技能 0 次重复注入；无相关轮次 0 注入 |
 | 评测（269 条合成基线） | Hit@1 85.5% / Hit@3 86.2% / MRR 0.862 |
-| 安装包 | `dist/skr-0.1.0-py3-none-any.whl` 41 KB（零依赖） |
+| 安装包 | wheel 41 KB（纯 Python、零依赖；`uv build` 生成） |
 | 自动发现 | 新增/删除 SKILL.md 下一轮 `build()` 即生效（generation+1） |
 | Claude Code 实测 | 2.1.318 `claude -p` 触发 hook，模型确实收到并复述了 `[skr]` 注入（2026-12-24） |
 
