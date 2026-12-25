@@ -1,6 +1,6 @@
 """[INPUT]: 依赖本机 Skill 语料、SQLite 备份与显式标注样本。
 [OUTPUT]: 提供 BM25 候选、真实 policy 决策与正负向验收。
-[POS]: 离线诊断入口，在临时数据库评测。
+[POS]: 离线诊断入口，在临时数据库评测范围正反例、命名入口和代码修改场景。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 
 PYTHONPATH=src python tests/evaluate_routing.py --output tests/routing-baseline.json
@@ -50,6 +50,13 @@ CASES = [
     ("named-status", "analyst-positive", "Use /100x-status to tell me where this 100x project is at", ["100x-status"], ["100x-report", "rec2postman"]),
     ("history-compare", "analyst-positive", "对比 YonTest 多次执行历史，扫描反复失败的高频用例，生成失败频次报告", ["fail-case-scan"], ["case-disable-and-push", "rec2postman"]),
     ("script-transform", "analyst-positive", "改写 YonTest 后置 JS 脚本的 getPathObj 数组索引为 filter 语法，并模拟运行断言", ["yontest-transformer"], ["case-disable-and-push", "rec2postman"]),
+    ("code-simplify-zh", "analyst-positive", "帮我修复这个 bug，代码要简洁，不要重复造轮子，并补测试", ["ponytail", "systematic-debugging"], ["rec2postman", "serial-assert-fix", "case-disable-and-push", "bip-api-hub", "ponytail-audit", "100x", "planning"]),
+    ("code-refactor-zh", "analyst-positive", "重构一下这段代码，精简重复逻辑，保持原有功能不变", ["ponytail"], ["100x", "rec2postman", "ponytail-audit", "bip-api-hub", "planning"]),
+    ("code-review-verify-zh", "analyst-positive", "改完后帮我审查代码并自验证", ["ponytail-review", "verification-before-completion"], ["ponytail-audit", "rec2postman", "100x"]),
+    ("pcagent-code-modify-zh", "analyst-positive", "修改 pcagent 的干预动作代码，减少重复实现，改完做自验证", ["ponytail", "verification-before-completion"], ["100x", "bip-api-hub", "planning", "ponytail-audit", "rec2postman"]),
+    ("pcagent-bug-zh", "analyst-positive", "修复这个 bug：任务计划执行时干预动作没有生效", ["systematic-debugging", "debugging", "tdd"], ["bip-api-hub", "planning", "rec2postman", "ponytail-audit", "serial-assert-fix", "case-disable-and-push"]),
+    ("explicit-ponytail-zh", "analyst-positive", "用 ponytail 帮我改这段代码", ["ponytail"], ["ponytail-audit", "rec2postman"]),
+    ("explicit-pstack-zh", "analyst-positive", "用 pstack 精简这段代码", ["pstack-any"], ["rec2postman", "100x"]),
     ("no-match", "analyst-negative", "今天午饭吃什么？", [], ["rec2postman", "serial-assert-fix", "case-disable-and-push"]),
 ]
 

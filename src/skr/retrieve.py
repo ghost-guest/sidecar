@@ -1,5 +1,5 @@
 """[INPUT]: 依赖 SQLite FTS5、textutil 分词及可选向量后端。
-[OUTPUT]: 提供候选检索、适用范围证据及启发式评分。
+[OUTPUT]: 提供候选检索、适用范围证据、入口概念加权及启发式评分。
 [POS]: 检索层按范围块与正文块聚合，供 Router 和评测调用。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 """
@@ -146,6 +146,14 @@ def search(
     query_terms = literal_terms | {"cx_" + item for item in query_concepts}
     contracts = {row["cap_id"]: json.loads(row["contract"])
                  for row in conn.execute("SELECT cap_id,contract FROM scope_contract")}
+    # 高频入口概念（如 build/modify/review）区分度低，不能单独把技能抬进注入档。
+    primary_freq = collections.Counter(
+        concept for contract in contracts.values() for concept in set(contract.get("primary", []))
+    )
+    ubiquitous = {
+        concept for concept, count in primary_freq.items()
+        if count > max(6.0, 0.065 * max(1, sum(1 for item in contracts.values() if item)))
+    }
     scopes = {}
     for row in conn.execute(
         "SELECT f.cap_id, f.text FROM fts_chunk f JOIN capability c ON c.id=f.cap_id "
@@ -170,6 +178,7 @@ def search(
     checks = {}
     scored: list[tuple[str, float]] = []
     for cid, _f in fused.items():
+        contract = contracts.get(cid, {})
         conf_b = _bm25_conf(bm25_map.get(cid, 0.0), cal)
         conf_v = _vec_conf(vec_map[cid]) if cid in vec_map else 0.0
         conf = max(conf_b, conf_v)
@@ -179,23 +188,33 @@ def search(
         coverage[cid] = round(scope_coverage, 4)
         name = cid.split(":")[-1]
         explicit = scopeutil.contains(prompt, name)
+        if not explicit and name.endswith("-any"):
+            explicit = scopeutil.contains(prompt, name[:-4])
         specific_terms = sorted(scope, key=lambda t: (frequency[t], t))[:max(1, len(scope) // 2)]
         specific_hit = bool(set(scope_hits[cid]) & set(specific_terms))
-        primary = set(contracts.get(cid, {}).get("primary", []))
+        primary = set(contract.get("primary", []))
         matched_primary = query_concepts & primary
-        concept_match = len(matched_primary) >= 2 and len(matched_primary) / max(1, len(primary)) >= 0.5
+        distinctive = [concept for concept in matched_primary if concept not in ubiquitous]
+        reason, checks[cid] = scopeutil.check(contract, prompt, query_concepts, literal_terms)
+        requirement_hit = any(item["matched"] or item["offline_matched"] for item in checks[cid])
+        requirement_count = sum(1 for item in checks[cid] if item["matched"] or item["offline_matched"])
+        concept_match = len(matched_primary) >= 2 and len(matched_primary) / max(1, len(primary)) >= 0.5 and bool(
+            distinctive or requirement_hit or len(primary) >= 3
+        )
         # 单一交付物需有制作动作与另一项交付证据，不能仅凭泛化动词触发。
         deliverables = {"prototype", "web", "app", "visual", "presentation", "canvas", "document", "game", "banner"}
-        focused_match = contracts.get(cid, {}).get("creates_deliverable", False) and len(primary) == 1 and primary <= deliverables and primary <= query_concepts and "build" in query_concepts and bool(
+        focused_match = contract.get("creates_deliverable", False) and len(primary) == 1 and primary <= deliverables and primary <= query_concepts and "build" in query_concepts and bool(
             (query_concepts & deliverables) - primary
         )
         concept_match = concept_match or focused_match
-        if concept_match:
-            conf = max(conf, 0.55 + 0.2 * len(matched_primary) / len(primary))
-        scope_ok = explicit or concept_match or (overlap >= 2 and scope_coverage >= 0.2 and specific_hit) or (
+        broad_gate = bool(contract.get("broad_coding")) and "coding_task" in query_concepts
+        broad_strong = broad_gate and bool(matched_primary) and bool(distinctive)
+        literal_match = (overlap >= 2 and scope_coverage >= 0.2 and specific_hit) or (
             overlap == len(query_terms) and len(query_terms) >= 2
         )
-        reason, checks[cid] = scopeutil.check(contracts.get(cid, {}), prompt, query_concepts, literal_terms)
+        if query_concepts and not matched_primary and not requirement_hit:
+            literal_match = False
+        scope_ok = explicit or concept_match or broad_gate or literal_match
         scope_ok = scope_ok and reason is None
         if commanded and cid not in commanded:
             scope_ok = False
@@ -203,6 +222,21 @@ def search(
         if not scope_ok and reason is None:
             reason = 'insufficient_scope_overlap'
         reasons[cid] = reason
+        if concept_match:
+            conf = max(conf, 0.55 + 0.2 * len(matched_primary) / max(1, len(primary)))
+        if broad_gate:
+            conf = max(conf, 0.68)
+        if broad_strong:
+            ratio = len(distinctive) / max(1, len(primary))
+            conf = max(conf, 0.79 + 0.03 * ratio + 0.02 * conf_b)
+        elif concept_match and distinctive:
+            ratio = len(distinctive) / max(1, len(primary))
+            conf = max(conf, 0.55 + 0.2 * len(matched_primary) / max(1, len(primary)) + 0.03 * ratio + 0.02 * conf_b)
+        if requirement_hit and (matched_primary or concept_match):
+            ratio = len(distinctive) / max(1, len(primary))
+            conf = max(conf, 0.70 + 0.08 * conf_b + 0.02 * min(2, requirement_count) + 0.04 * ratio)
+        if explicit and scope_ok:
+            conf = max(conf, 0.75)
         if not scope_ok:
             conf = 0.0
         if prior.get(cid):

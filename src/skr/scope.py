@@ -1,5 +1,5 @@
 """[INPUT]: 依赖完整 SKILL.md 的 frontmatter、正文及 textutil 分词。
-[OUTPUT]: 提供带行号的范围契约、必要条件及中英概念词。
+[OUTPUT]: 提供带行号的范围契约、入口意图、必要条件及中英概念词。
 [POS]: 扫描阶段的范围提取层，检索消费其 SQLite 快照。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 """
@@ -15,13 +15,34 @@ from . import textutil
 CONCEPTS = {
     "build": r"\b(?:build|building|develops?|development|implement\w*|creat\w*)\b|开发|实现|构建|制作|做成",
     "repair": r"\b(?:bugs?|fix\w*|repair\w*|regressions?|debug\w*|misbehavio\w*)\b|修复|故障|排错|调试|漏召回|误召回|最小修复",
-    "failure": r"\b(?:fail\w*|errors?|unexpected|wrong output)\b|失败|错误|异常|不一致",
+    "failure": r"\b(?:bugs?|fail\w*|errors?|unexpected|wrong output)\b|失败|错误|异常|不一致|缺陷",
     "test": r"\b(?:tests?|testing|pytest|assertions?)\b|测试|断言|回归",
     "prototype": r"\b(?:prototypes?|demo|scenes?)\b|原型|演示|场景",
     "web": r"\b(?:web|pages?|frontend|front-end|html)\b|页面|网页|前端",
     "app": r"\b(?:applications?|apps?|components?)\b|应用|组件",
     "visual": r"\b(?:visuals?|animations?|3d|graphics)\b|视觉|动画|渐变|海浪",
-    "modify": r"\b(?:edit\w*|modif\w*|chang\w*)\b|修改|改为|改成|调整",
+    "modify": r"\b(?:edit\w*|modif\w*|chang\w*)\b|修改|改为|改成|调整|改(?:完|动|代码|一下|这|掉|进)",
+    "refactor": r"\b(?:refactor\w*|restructur\w*|reorganiz\w*|clean\s*up|cleanup)\b|重构|整理代码",
+    "simplify": r"\b(?:simplif\w*|simplest|concise|lean|minimal|smallest|less code|reduc\w+\s+(?:the\s+)?code|shorter|trim|deduplicat\w*|bloat|over-?engineer\w*)\b|精简|简化|简洁|减少.{0,8}(?:代码|实现|逻辑|重复)|最小改动|最小修改|瘦身|冗余|啰嗦",
+    "reuse": r"\b(?:reus\w*|re-?use|duplicat\w*|reinvent\w*|don'?t repeat|dependenc(?:y|ies)|existing code|standard library|stdlib)\b|复用|重复造轮子|不要重复|重复实现|重复逻辑|已有代码|现成",
+    "preserve": r"\b(?:preserv\w*|behaviou?r[- ]preserv\w*|unchanged|without breaking|backward\w*|compatib\w*|no regressions?)\b|保持原有|行为不变|不影响原有|原有功能|兼容|不破坏",
+    "verify": r"\b(?:verif\w*|validat\w*|prove\w*|evidence|self-check|sanity check)\b|验证|自验证|校验|核验|证实",
+    "audit": r"\b(?:audit\w*|find bloat|review\w*\s+(?:the\s+)?(?:whole\s+)?repo(?:sitory)?)\b|审计|全仓审查|仓库审查",
+    "plan": r"\b(?:plans?|planning|roadmap)\b|计划|规划",
+    "completion_check": (
+        r"\b(?:claim\w*\s+(?:work|it|the task)?\s*is\s+complete|work\s+is\s+complete|"
+        r"before\s+(?:claiming|completion|hand[\s-]?off)|about to claim|"
+        r"ready\s+to\s+(?:commit|merge|publish|hand[\s-]?off))\b"
+        r"|改完|改好后|完成后|做完后|交付前|收尾|宣称完成|完成前"
+    ),
+    "coding_task": (
+        r"\b(?:coding|code|development|programming)\s+(?:task|change|work|modification)\b"
+        r"|\b(?:refactor|simplify|review|verify|fix|modify|edit|change)\b[^.\n]{0,24}\b(?:code|repo|project)\b"
+        r"|(?:修改|改|重构|精简|优化|审查|检查).{0,20}代码"
+        r"|代码.{0,8}(?:修改|改动|重构|精简|简洁|审查|优化)"
+        r"|修复.{0,12}(?:bug|缺陷|问题)"
+        r"|自验证|减少.{0,8}(?:重复|代码)"
+    ),
     "database": r"\b(?:database|databases|sqlite|sql)\b|数据库",
     "index": r"\b(?:index\w*|retriev\w*|search\w*)\b|索引|检索|召回",
     "context": r"\b(?:contexts?|sessions?|states?)\b|上下文|会话|状态",
@@ -41,7 +62,7 @@ CONCEPTS = {
         r"|(?:后置\s*(?:js\s*)?(?:脚本断言|脚本|断言)|数组索引)[^。！？\n]{0,40}(?:改写|重写|转换|改造|修复|修改|替换)"
         r"|改写\s*(?:js\s*)?脚本"
     ),
-    "diagram": r"\b(?:diagrams?|mermaid|architecture|erd)\b|架构图|流程图|泳道图",
+    "diagram": r"\b(?:diagrams?|mermaid|architecture\s+diagrams?|erd)\b|架构图|流程图|泳道图",
     "preview": r"\b(?:wireframes?|preview)\b|线框|变更预览|前后对比",
     "report": r"\b(?:reports?|summar\w*)\b|报告|汇总",
     "presentation": r"\b(?:presentations?|slides?|pptx|decks?)\b|幻灯片|演示文稿|汇报材料",
@@ -60,6 +81,12 @@ CONCEPTS = {
 CONCEPT_PATTERNS = {key: re.compile(pattern) for key, pattern in CONCEPTS.items()}
 NEGATED_CONCEPTS = {key: re.compile(r"(?:不|不要|不再|无需|do not |don't |without )\s*(?:" + pattern + r")")
                     for key, pattern in CONCEPTS.items()}
+
+# 技能名中的任务型概念表示入口意图，不把描述里的附带动作误当必要条件。
+REQUIRED_NAME_INTENTS = ("audit", "plan", "review", "verify", "refactor", "simplify")
+BROAD_CODING = re.compile(
+    r"use (?:on|for|in) any coding task|read this[^.]{0,60}before (?:a )?non-trivial task"
+)
 
 POSITIVE_HEADING = re.compile(r"^(?:scope|when to use|when .{0,30}use|usage|何时使用|适用范围|适用场景|一句话)(?:\s*[:：].*)?$", re.I)
 NEGATIVE = re.compile(r"do not use when|don't use when|not covered|out of scope|不适用|不要使用|不用于", re.I)
@@ -102,7 +129,7 @@ def contains(text: str, phrase: str) -> bool:
     return phrase in value
 
 
-def extract(description: str, body: str) -> dict:
+def extract(description: str, body: str, name: str = "") -> dict:
     """读取全部行，分类任务范围、排除条款和运行依赖，保留原文位置。"""
     evidence = [{"role": "positive", "line": 0, "section": "description", "text": description}]
     section = ""
@@ -194,6 +221,11 @@ def extract(description: str, body: str) -> dict:
             concept == "document" and any(word in textutil.norm(description) for word in ("spreadsheet", "csv", "table"))
         ):
             requirements.append({"kind": "intent", "concept": concept, "any": [], "evidence": evidence[0]})
+    for concept in REQUIRED_NAME_INTENTS:
+        if concept in concepts(name.replace("-", " ")) and not any(
+            item.get("kind") == "intent" and item.get("concept") == concept for item in requirements
+        ):
+            requirements.append({"kind": "intent", "concept": concept, "any": [], "evidence": evidence[0]})
     creates_deliverable = bool(CREATE_ACTION.search(first))
     for item in evidence:
         if item["role"] == "negative":
@@ -201,7 +233,8 @@ def extract(description: str, body: str) -> dict:
             item["quoted"] = re.findall(r'["“]([^"”]+)["”]', clause)
             item["terms"] = textutil.query_tokens(clause)
     return {"positive": positive, "primary": sorted(primary), "creates_deliverable": creates_deliverable,
-            "offline_inputs": inputs, "requirements": requirements, "evidence": evidence}
+            "offline_inputs": inputs, "requirements": requirements, "evidence": evidence,
+            "broad_coding": bool(BROAD_CODING.search(textutil.norm(description)))}
 
 
 def check(contract: dict, prompt: str, prompt_concepts: set[str] | None = None,

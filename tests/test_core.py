@@ -532,6 +532,22 @@ class TempHome(unittest.TestCase):
         self.assertFalse(scope.extract("Design guidelines for prototypes.", "")["creates_deliverable"])
         self.assertFalse(scope.extract("Repair existing prototypes.", "")["creates_deliverable"])
 
+    def test_scope_coding_intent_and_name_requirements(self):
+        from skr import scope
+        ponytail = scope.extract(
+            "Lazy senior dev mode: the smallest change. Use on any coding task (writing, fixing, refactoring, reviewing).", ""
+        )
+        self.assertTrue(ponytail["broad_coding"])
+        self.assertEqual(ponytail["primary"], ["modify", "simplify"])
+        self.assertTrue(scope.extract("Read this index before a non-trivial task.", "")["broad_coding"])
+        self.assertNotIn("diagram", scope.concepts("Design the system architecture for a service."))
+        self.assertIn("diagram", scope.concepts("Draw the architecture diagram for the service."))
+        for name, intent in (("ponytail-review", "review"), ("ponytail-audit", "audit"), ("planning", "plan")):
+            contract = scope.extract("Quality review of a change. Use for review this.", "", name)
+            self.assertIn(("intent", intent), [(r["kind"], r.get("concept")) for r in contract["requirements"]])
+        self.assertIn("coding_task", scope.concepts("帮我重构一下这段代码，精简重复逻辑，保持原有功能不变"))
+        self.assertIn("simplify", scope.concepts("修改 pcagent 的干预动作代码，减少重复实现，改完做自验证"))
+
     def test_scope_snapshot_migrates_and_preserves_session(self):
         indexer.build(self.conn, self.cfg, force=True)
         session.save(self.conn, "survives", "cli", "", {"task_anchor": "table"})

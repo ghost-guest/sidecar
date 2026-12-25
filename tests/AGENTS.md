@@ -3,7 +3,7 @@ level: L2
 parent: ../AGENTS.md
 members:
   test_core.py: 隔离技能库与 SQLite 的标准库回归
-  evaluate_routing.py: 真实语料评测，检查范围正反例、命名入口和 BM25 标注正例
+  evaluate_routing.py: 真实语料评测，检查范围正反例、命名入口、代码修改场景和 BM25 标注正例
   verify_runtime.py: 已安装用户级 wrapper 回放及资源采样
   routing-baseline.json: 修改前 11 条样本的历史评分证据
   routing-after.json: 当前语料与标注样本的评分证据

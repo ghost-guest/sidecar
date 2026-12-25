@@ -1,5 +1,5 @@
 """[INPUT]: 依赖 scan 能力卡、SQLite 与可选向量后端。
-[OUTPUT]: 提供版本化全文分块及增量索引。
+[OUTPUT]: 提供版本化全文分块、通用开发概念词元及增量索引。
 [POS]: 索引写入层，保留会话与反馈表。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 """
@@ -87,7 +87,7 @@ def build(
 
     fp_skills, files = skill_fingerprint(roots)
     fp_mcp = mcp_fingerprint(mcp_paths)
-    index_version = "scope-contract-v7"
+    index_version = "scope-contract-v8"
     rebuild_chunks = force or db.meta_get(conn, "index_version") != index_version
     fp = textutil.sha1(index_version + "|" + fp_skills + "|" + fp_mcp + f"|mcp={int(bool(with_mcp))}")
 
@@ -172,9 +172,12 @@ def build(
                 (card.id, ord_, text, textutil.approx_tokens(text)),
             )
             chunk_id = cur.lastrowid
+            indexed = scope.indexed(text)
+            if ord_ == 0 and card.scope_contract.get("broad_coding"):
+                indexed += " cx_coding_task"
             conn.execute(
                 "INSERT INTO fts_chunk(rowid, text, cap_id, ord) VALUES(?,?,?,?)",
-                (chunk_id, scope.indexed(text) if ord_ == 0 else textutil.fts_tokens(text), card.id, ord_),
+                (chunk_id, indexed, card.id, ord_),
             )
     for cid in vanished:
         conn.execute("DELETE FROM fts_chunk WHERE cap_id=?", (cid,))

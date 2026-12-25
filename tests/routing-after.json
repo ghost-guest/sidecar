@@ -3,16 +3,16 @@
   "model": "BM25 only",
   "reindex": {
     "changed": true,
-    "generation": 10,
-    "skills": 226,
+    "generation": 14,
+    "skills": 233,
     "mcp_tools": 0,
-    "changed_cards": 226,
-    "total": 226,
+    "changed_cards": 233,
+    "total": 233,
     "vectors": 0,
-    "ms": 26865
+    "ms": 25955
   },
-  "skills": 226,
-  "chunks": 3204,
+  "skills": 233,
+  "chunks": 3257,
   "vectors": 0,
   "cases": [
     {
@@ -44,18 +44,18 @@
       "surfaced": [
         "100x",
         "ui-ux-pro-max",
-        "frontend-design",
-        "ui-styling"
+        "ui-styling",
+        "frontend-design"
       ],
       "forbidden_surfaced": [],
       "top": [
         {
           "name": "100x",
-          "score": 0.8448,
+          "score": 0.848,
           "signals": {
-            "bm25": 15.222,
+            "bm25": 8.965,
             "cos": null,
-            "rrf": 0.01538,
+            "rrf": 0.01471,
             "scope_hits": [
               "cx_build",
               "cx_prototype",
@@ -71,9 +71,9 @@
           "name": "ui-ux-pro-max",
           "score": 0.75,
           "signals": {
-            "bm25": 8.323,
+            "bm25": 4.162,
             "cos": null,
-            "rrf": 0.0125,
+            "rrf": 0.0101,
             "scope_hits": [
               "cx_build",
               "cx_web"
@@ -84,10 +84,26 @@
           }
         },
         {
-          "name": "frontend-design",
-          "score": 0.75,
+          "name": "ui-styling",
+          "score": 0.7028,
           "signals": {
-            "bm25": 8.097,
+            "bm25": 5.994,
+            "cos": null,
+            "rrf": 0.0125,
+            "scope_hits": [
+              "cx_build",
+              "cx_visual"
+            ],
+            "scope_coverage": 0.0444,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "frontend-design",
+          "score": 0.7023,
+          "signals": {
+            "bm25": 5.6,
             "cos": null,
             "rrf": 0.01235,
             "scope_hits": [
@@ -100,26 +116,10 @@
           }
         },
         {
-          "name": "ui-styling",
-          "score": 0.6833,
-          "signals": {
-            "bm25": 9.643,
-            "cos": null,
-            "rrf": 0.01408,
-            "scope_hits": [
-              "cx_build",
-              "cx_visual"
-            ],
-            "scope_coverage": 0.0444,
-            "rejected": null,
-            "requirements": []
-          }
-        },
-        {
           "name": "ppt-agent",
           "score": 0.0,
           "signals": {
-            "bm25": 21.692,
+            "bm25": 19.251,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -156,11 +156,11 @@
       "targets": [
         {
           "name": "100x",
-          "score": 0.8448,
+          "score": 0.848,
           "signals": {
-            "bm25": 15.222,
+            "bm25": 8.965,
             "cos": null,
-            "rrf": 0.01538,
+            "rrf": 0.01471,
             "scope_hits": [
               "cx_build",
               "cx_prototype",
@@ -173,28 +173,12 @@
           }
         },
         {
-          "name": "brand",
-          "score": 0.0,
-          "signals": {
-            "bm25": 8.467,
-            "cos": null,
-            "rrf": 0.01266,
-            "scope_hits": [
-              "cx_build",
-              "cx_visual"
-            ],
-            "scope_coverage": 0.0588,
-            "rejected": "insufficient_scope_overlap",
-            "requirements": []
-          }
-        },
-        {
           "name": "jailbreak-research",
           "score": 0.0,
           "signals": {
-            "bm25": 7.758,
+            "bm25": 9.694,
             "cos": null,
-            "rrf": 0.01205,
+            "rrf": 0.01515,
             "scope_hits": [
               "运行"
             ],
@@ -202,93 +186,19 @@
             "rejected": "insufficient_scope_overlap",
             "requirements": []
           }
-        }
-      ],
-      "latency_ms": 115.74
-    },
-    {
-      "id": "sunrise-alone",
-      "source": "captured-user-context-ablated",
-      "prompt": "修复下，改为日出的背景",
-      "acceptable": [],
-      "forbidden": [
-        "rec2postman",
-        "serial-assert-fix",
-        "jailbreak-research"
-      ],
-      "top3_hit": null,
-      "positive_surfaced": null,
-      "injected": [],
-      "surfaced": [],
-      "forbidden_surfaced": [],
-      "top": [
-        {
-          "name": "butler-workflow-orchestrator",
-          "score": 0.0,
-          "signals": {
-            "bm25": 7.515,
-            "cos": null,
-            "rrf": 0.01639,
-            "scope_hits": [
-              "cx_repair",
-              "修复"
-            ],
-            "scope_coverage": 0.2,
-            "rejected": "missing_required_scope",
-            "requirements": [
-              {
-                "kind": "intent",
-                "any": [],
-                "matched": [],
-                "offline_matched": [],
-                "line": 0
-              },
-              {
-                "kind": "intent",
-                "any": [],
-                "matched": [],
-                "offline_matched": [],
-                "line": 0
-              }
-            ]
-          }
-        },
-        {
-          "name": "mp-code-review",
-          "score": 0.0,
-          "signals": {
-            "bm25": 7.304,
-            "cos": null,
-            "rrf": 0.01613,
-            "scope_hits": [
-              "cx_modify",
-              "cx_repair"
-            ],
-            "scope_coverage": 0.2,
-            "rejected": "missing_required_scope",
-            "requirements": [
-              {
-                "kind": "intent",
-                "any": [],
-                "matched": [],
-                "offline_matched": [],
-                "line": 0
-              }
-            ]
-          }
         },
         {
           "name": "serial-assert-fix",
           "score": 0.0,
           "signals": {
-            "bm25": 7.121,
+            "bm25": 5.476,
             "cos": null,
-            "rrf": 0.01587,
+            "rrf": 0.01205,
             "scope_hits": [
-              "cx_repair",
-              "修复"
+              "cx_prototype",
+              "场景"
             ],
-            "scope_coverage": 0.2,
+            "scope_coverage": 0.0435,
             "rejected": "missing_required_scope",
             "requirements": [
               {
@@ -321,15 +231,93 @@
           }
         },
         {
-          "name": "html-deck",
+          "name": "case-disable-and-push",
           "score": 0.0,
           "signals": {
-            "bm25": 6.814,
+            "bm25": 5.275,
             "cos": null,
-            "rrf": 0.01562,
+            "rrf": 0.01163,
             "scope_hits": [
-              "cx_modify",
-              "cx_repair"
+              "cx_build",
+              "cx_prototype",
+              "场景"
+            ],
+            "scope_coverage": 0.0652,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "domain",
+                "any": [
+                  "YonBIP",
+                  "iuap-yyc-yontest",
+                  "供应链云"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "brand",
+          "score": 0.0,
+          "signals": {
+            "bm25": 5.073,
+            "cos": null,
+            "rrf": 0.01124,
+            "scope_hits": [
+              "cx_build",
+              "cx_visual"
+            ],
+            "scope_coverage": 0.0571,
+            "rejected": "insufficient_scope_overlap",
+            "requirements": []
+          }
+        }
+      ],
+      "latency_ms": 109.63
+    },
+    {
+      "id": "sunrise-alone",
+      "source": "captured-user-context-ablated",
+      "prompt": "修复下，改为日出的背景",
+      "acceptable": [],
+      "forbidden": [
+        "rec2postman",
+        "serial-assert-fix",
+        "jailbreak-research"
+      ],
+      "top3_hit": null,
+      "positive_surfaced": null,
+      "injected": [],
+      "surfaced": [],
+      "forbidden_surfaced": [],
+      "top": [
+        {
+          "name": "butler-workflow-orchestrator",
+          "score": 0.0,
+          "signals": {
+            "bm25": 6.711,
+            "cos": null,
+            "rrf": 0.01639,
+            "scope_hits": [
+              "cx_repair",
+              "修复"
             ],
             "scope_coverage": 0.2,
             "rejected": "missing_required_scope",
@@ -352,38 +340,12 @@
           }
         },
         {
-          "name": "recording-architecture-decisions",
-          "score": 0.0,
-          "signals": {
-            "bm25": 6.273,
-            "cos": null,
-            "rrf": 0.01538,
-            "scope_hits": [
-              "cx_modify",
-              "cx_repair"
-            ],
-            "scope_coverage": 0.2,
-            "rejected": "missing_required_scope",
-            "requirements": [
-              {
-                "kind": "intent",
-                "any": [],
-                "matched": [],
-                "offline_matched": [],
-                "line": 0
-              }
-            ]
-          }
-        }
-      ],
-      "targets": [
-        {
           "name": "serial-assert-fix",
           "score": 0.0,
           "signals": {
-            "bm25": 7.121,
+            "bm25": 6.092,
             "cos": null,
-            "rrf": 0.01587,
+            "rrf": 0.01613,
             "scope_hits": [
               "cx_repair",
               "修复"
@@ -424,9 +386,153 @@
           "name": "rec2postman",
           "score": 0.0,
           "signals": {
-            "bm25": 6.004,
+            "bm25": 6.091,
             "cos": null,
-            "rrf": 0.01471,
+            "rrf": 0.01587,
+            "scope_hits": [
+              "出的"
+            ],
+            "scope_coverage": 0.1,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "source",
+                "any": [
+                  "record.mjs",
+                  "capture.json",
+                  "DevTools",
+                  "HAR",
+                  "录制",
+                  "recorder",
+                  "capture"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "target",
+                "any": [
+                  "Postman"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "scm-preset-data-compare",
+          "score": 0.0,
+          "signals": {
+            "bm25": 3.092,
+            "cos": null,
+            "rrf": 0.01562,
+            "scope_hits": [],
+            "scope_coverage": 0.0,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "yontest-preset-variable-gap-analysis",
+          "score": 0.0,
+          "signals": {
+            "bm25": 2.728,
+            "cos": null,
+            "rrf": 0.01538,
+            "scope_hits": [
+              "cx_modify",
+              "改为"
+            ],
+            "scope_coverage": 0.2,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        }
+      ],
+      "targets": [
+        {
+          "name": "serial-assert-fix",
+          "score": 0.0,
+          "signals": {
+            "bm25": 6.092,
+            "cos": null,
+            "rrf": 0.01613,
+            "scope_hits": [
+              "cx_repair",
+              "修复"
+            ],
+            "scope_coverage": 0.2,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "domain",
+                "any": [
+                  "YonBIP",
+                  "iuap-yyc-yontest",
+                  "供应链云",
+                  "YonAPI"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "rec2postman",
+          "score": 0.0,
+          "signals": {
+            "bm25": 6.091,
+            "cos": null,
+            "rrf": 0.01587,
             "scope_hits": [
               "出的"
             ],
@@ -468,7 +574,7 @@
           }
         }
       ],
-      "latency_ms": 63.9
+      "latency_ms": 75.05
     },
     {
       "id": "sunrise-context",
@@ -500,18 +606,17 @@
         "100x",
         "ui-ux-pro-max",
         "frontend-design",
-        "ui-styling",
-        "mp-tdd"
+        "ui-styling"
       ],
       "forbidden_surfaced": [],
       "top": [
         {
           "name": "100x",
-          "score": 0.8448,
+          "score": 0.848,
           "signals": {
-            "bm25": 15.222,
+            "bm25": 8.965,
             "cos": null,
-            "rrf": 0.01471,
+            "rrf": 0.01333,
             "scope_hits": [
               "cx_build",
               "cx_prototype",
@@ -527,9 +632,9 @@
           "name": "ui-ux-pro-max",
           "score": 0.75,
           "signals": {
-            "bm25": 11.753,
+            "bm25": 5.366,
             "cos": null,
-            "rrf": 0.01316,
+            "rrf": 0.01099,
             "scope_hits": [
               "cx_build",
               "cx_repair",
@@ -542,11 +647,11 @@
         },
         {
           "name": "frontend-design",
-          "score": 0.75,
+          "score": 0.7031,
           "signals": {
-            "bm25": 10.991,
+            "bm25": 6.349,
             "cos": null,
-            "rrf": 0.01266,
+            "rrf": 0.01205,
             "scope_hits": [
               "cx_repair",
               "cx_visual",
@@ -559,11 +664,11 @@
         },
         {
           "name": "ui-styling",
-          "score": 0.6833,
+          "score": 0.7028,
           "signals": {
-            "bm25": 9.643,
+            "bm25": 5.994,
             "cos": null,
-            "rrf": 0.01205,
+            "rrf": 0.01136,
             "scope_hits": [
               "cx_build",
               "cx_visual"
@@ -574,30 +679,51 @@
           }
         },
         {
-          "name": "mp-tdd",
-          "score": 0.6833,
+          "name": "ppt-agent",
+          "score": 0.0,
           "signals": {
-            "bm25": 7.928,
+            "bm25": 19.251,
             "cos": null,
-            "rrf": 0.0101,
+            "rrf": 0.01639,
             "scope_hits": [
               "cx_build",
-              "cx_repair"
+              "cx_prototype",
+              "cx_web",
+              "做成",
+              "场景",
+              "页面"
             ],
-            "scope_coverage": 0.1,
-            "rejected": null,
-            "requirements": []
+            "scope_coverage": 0.1071,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "domain",
+                "any": [
+                  "PPT"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
           }
         }
       ],
       "targets": [
         {
           "name": "100x",
-          "score": 0.8448,
+          "score": 0.848,
           "signals": {
-            "bm25": 15.222,
+            "bm25": 8.965,
             "cos": null,
-            "rrf": 0.01471,
+            "rrf": 0.01333,
             "scope_hits": [
               "cx_build",
               "cx_prototype",
@@ -613,9 +739,9 @@
           "name": "serial-assert-fix",
           "score": 0.0,
           "signals": {
-            "bm25": 13.696,
+            "bm25": 11.567,
             "cos": null,
-            "rrf": 0.01449,
+            "rrf": 0.01515,
             "scope_hits": [
               "cx_prototype",
               "cx_repair",
@@ -658,9 +784,9 @@
           "name": "rec2postman",
           "score": 0.0,
           "signals": {
-            "bm25": 10.338,
+            "bm25": 10.971,
             "cos": null,
-            "rrf": 0.01235,
+            "rrf": 0.01471,
             "scope_hits": [
               "出的"
             ],
@@ -700,125 +826,36 @@
               }
             ]
           }
-        }
-      ],
-      "latency_ms": 76.16
-    },
-    {
-      "id": "develop-router",
-      "source": "captured-user",
-      "prompt": "按两位评审建议落实最小修复：完整索引 SKILL.md 分块、修正评分与跟进上下文状态，并补齐这两轮场景的回归测试。先基于真实标注样本验证 BM25 方案，再决定是否启用轻量向量模型。",
-      "acceptable": [
-        "debugging",
-        "systematic-debugging",
-        "python",
-        "sqlite"
-      ],
-      "forbidden": [
-        "rec2postman"
-      ],
-      "top3_hit": true,
-      "positive_surfaced": true,
-      "injected": [
-        "beacon-memory-recall"
-      ],
-      "surfaced": [
-        "beacon-memory-recall",
-        "systematic-debugging",
-        "mp-tdd",
-        "tdd"
-      ],
-      "forbidden_surfaced": [],
-      "top": [
+        },
         {
-          "name": "beacon-memory-recall",
-          "score": 0.8057,
+          "name": "jailbreak-research",
+          "score": 0.0,
           "signals": {
-            "bm25": 15.335,
+            "bm25": 9.694,
             "cos": null,
-            "rrf": 0.01449,
+            "rrf": 0.01429,
             "scope_hits": [
-              "cx_context",
-              "cx_index",
-              "cx_repair",
-              "cx_test"
+              "运行"
             ],
-            "scope_coverage": 0.0816,
-            "rejected": null,
+            "scope_coverage": 0.0179,
+            "rejected": "insufficient_scope_overlap",
             "requirements": []
           }
         },
         {
-          "name": "systematic-debugging",
-          "score": 0.6833,
+          "name": "case-disable-and-push",
+          "score": 0.0,
           "signals": {
-            "bm25": 9.244,
-            "cos": null,
-            "rrf": 0.01176,
-            "scope_hits": [
-              "cx_repair",
-              "cx_test"
-            ],
-            "scope_coverage": 0.1429,
-            "rejected": null,
-            "requirements": []
-          }
-        },
-        {
-          "name": "mp-tdd",
-          "score": 0.6833,
-          "signals": {
-            "bm25": 9.165,
+            "bm25": 6.045,
             "cos": null,
             "rrf": 0.01163,
             "scope_hits": [
-              "cx_repair",
-              "cx_test"
-            ],
-            "scope_coverage": 0.1,
-            "rejected": null,
-            "requirements": []
-          }
-        },
-        {
-          "name": "tdd",
-          "score": 0.6833,
-          "signals": {
-            "bm25": 8.045,
-            "cos": null,
-            "rrf": 0.01075,
-            "scope_hits": [
-              "cx_repair",
-              "cx_test"
-            ],
-            "scope_coverage": 0.087,
-            "rejected": null,
-            "requirements": []
-          }
-        },
-        {
-          "name": "serial-assert-fix",
-          "score": 0.0,
-          "signals": {
-            "bm25": 37.512,
-            "cos": null,
-            "rrf": 0.01639,
-            "scope_hits": [
-              "cx_index",
+              "cx_build",
+              "cx_modify",
               "cx_prototype",
-              "cx_repair",
-              "cx_test",
-              "skill",
-              "修复",
-              "场景",
-              "基于",
-              "定是",
-              "是否",
-              "测试",
-              "索引",
-              "验证"
+              "场景"
             ],
-            "scope_coverage": 0.1857,
+            "scope_coverage": 0.0714,
             "rejected": "missing_required_scope",
             "requirements": [
               {
@@ -826,8 +863,7 @@
                 "any": [
                   "YonBIP",
                   "iuap-yyc-yontest",
-                  "供应链云",
-                  "YonAPI"
+                  "供应链云"
                 ],
                 "matched": [],
                 "offline_matched": [],
@@ -851,14 +887,148 @@
           }
         }
       ],
+      "latency_ms": 87.86
+    },
+    {
+      "id": "develop-router",
+      "source": "captured-user",
+      "prompt": "按两位评审建议落实最小修复：完整索引 SKILL.md 分块、修正评分与跟进上下文状态，并补齐这两轮场景的回归测试。先基于真实标注样本验证 BM25 方案，再决定是否启用轻量向量模型。",
+      "acceptable": [
+        "debugging",
+        "systematic-debugging",
+        "python",
+        "sqlite"
+      ],
+      "forbidden": [
+        "rec2postman"
+      ],
+      "top3_hit": false,
+      "positive_surfaced": true,
+      "injected": [
+        "maintain-verification-skill",
+        "verification-before-completion"
+      ],
+      "surfaced": [
+        "maintain-verification-skill",
+        "verification-before-completion",
+        "beacon-memory-recall",
+        "tdd",
+        "systematic-debugging"
+      ],
+      "forbidden_surfaced": [],
+      "top": [
+        {
+          "name": "maintain-verification-skill",
+          "score": 0.753,
+          "signals": {
+            "bm25": 4.998,
+            "cos": null,
+            "rrf": 0.01149,
+            "scope_hits": [
+              "cx_context",
+              "cx_verify",
+              "skill"
+            ],
+            "scope_coverage": 0.1111,
+            "rejected": null,
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [
+                  "verify"
+                ],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "verification-before-completion",
+          "score": 0.7427,
+          "signals": {
+            "bm25": 3.145,
+            "cos": null,
+            "rrf": 0.00794,
+            "scope_hits": [
+              "cx_repair",
+              "cx_verify"
+            ],
+            "scope_coverage": 0.1,
+            "rejected": null,
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [
+                  "verify"
+                ],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "beacon-memory-recall",
+          "score": 0.7029,
+          "signals": {
+            "bm25": 6.166,
+            "cos": null,
+            "rrf": 0.0125,
+            "scope_hits": [
+              "cx_context",
+              "cx_index",
+              "cx_repair",
+              "cx_test"
+            ],
+            "scope_coverage": 0.0816,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "tdd",
+          "score": 0.6833,
+          "signals": {
+            "bm25": 4.002,
+            "cos": null,
+            "rrf": 0.00952,
+            "scope_hits": [
+              "cx_repair",
+              "cx_test"
+            ],
+            "scope_coverage": 0.087,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "systematic-debugging",
+          "score": 0.6833,
+          "signals": {
+            "bm25": 3.801,
+            "cos": null,
+            "rrf": 0.00909,
+            "scope_hits": [
+              "cx_repair",
+              "cx_test"
+            ],
+            "scope_coverage": 0.1429,
+            "rejected": null,
+            "requirements": []
+          }
+        }
+      ],
       "targets": [
         {
           "name": "systematic-debugging",
           "score": 0.6833,
           "signals": {
-            "bm25": 9.244,
+            "bm25": 3.801,
             "cos": null,
-            "rrf": 0.01176,
+            "rrf": 0.00909,
             "scope_hits": [
               "cx_repair",
               "cx_test"
@@ -872,14 +1042,14 @@
           "name": "rec2postman",
           "score": 0.0,
           "signals": {
-            "bm25": 10.278,
+            "bm25": 10.901,
             "cos": null,
-            "rrf": 0.01266,
+            "rrf": 0.0137,
             "scope_hits": [
               "skill",
               "真实"
             ],
-            "scope_coverage": 0.0286,
+            "scope_coverage": 0.0282,
             "rejected": "missing_required_scope",
             "requirements": [
               {
@@ -917,7 +1087,7 @@
           }
         }
       ],
-      "latency_ms": 124.49
+      "latency_ms": 100.92
     },
     {
       "id": "web-project",
@@ -941,23 +1111,24 @@
         "react"
       ],
       "surfaced": [
-        "react"
+        "react",
+        "finishing-a-development-branch"
       ],
       "forbidden_surfaced": [],
       "top": [
         {
           "name": "react",
-          "score": 0.7948,
+          "score": 0.7741,
           "signals": {
-            "bm25": 14.826,
+            "bm25": 10.626,
             "cos": null,
-            "rrf": 0.01587,
+            "rrf": 0.01562,
             "scope_hits": [
               "cx_build",
               "cx_web",
               "react"
             ],
-            "scope_coverage": 0.1667,
+            "scope_coverage": 0.1579,
             "rejected": null,
             "requirements": [
               {
@@ -976,29 +1147,37 @@
           }
         },
         {
-          "name": "smyw",
+          "name": "finishing-a-development-branch",
+          "score": 0.6833,
+          "signals": {
+            "bm25": 2.458,
+            "cos": null,
+            "rrf": 0.00926,
+            "scope_hits": [
+              "cx_build",
+              "cx_verify"
+            ],
+            "scope_coverage": 0.1053,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "scm-skill-creator",
           "score": 0.0,
           "signals": {
-            "bm25": 16.491,
+            "bm25": 14.704,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
               "cx_build",
-              "cx_web",
-              "实现",
-              "用户",
-              "页面"
+              "cx_verify",
+              "开发",
+              "校验"
             ],
-            "scope_coverage": 0.2778,
+            "scope_coverage": 0.2105,
             "rejected": "missing_required_scope",
             "requirements": [
-              {
-                "kind": "intent",
-                "any": [],
-                "matched": [],
-                "offline_matched": [],
-                "line": 0
-              },
               {
                 "kind": "intent",
                 "any": [],
@@ -1010,20 +1189,29 @@
           }
         },
         {
-          "name": "scm-skill-creator",
+          "name": "smyw",
           "score": 0.0,
           "signals": {
-            "bm25": 15.714,
+            "bm25": 14.137,
             "cos": null,
             "rrf": 0.01613,
             "scope_hits": [
               "cx_build",
-              "开发",
-              "校验"
+              "cx_web",
+              "实现",
+              "用户",
+              "页面"
             ],
-            "scope_coverage": 0.1667,
+            "scope_coverage": 0.2632,
             "rejected": "missing_required_scope",
             "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
               {
                 "kind": "intent",
                 "any": [],
@@ -1038,56 +1226,22 @@
           "name": "butler-workflow-orchestrator",
           "score": 0.0,
           "signals": {
-            "bm25": 12.911,
+            "bm25": 12.898,
             "cos": null,
-            "rrf": 0.01562,
+            "rrf": 0.01587,
             "scope_hits": [
+              "cx_verify",
               "cx_web",
               "校验",
               "用户",
               "页面"
             ],
-            "scope_coverage": 0.2222,
+            "scope_coverage": 0.2632,
             "rejected": "missing_required_scope",
             "requirements": [
               {
                 "kind": "intent",
                 "any": [],
-                "matched": [],
-                "offline_matched": [],
-                "line": 0
-              },
-              {
-                "kind": "intent",
-                "any": [],
-                "matched": [],
-                "offline_matched": [],
-                "line": 0
-              }
-            ]
-          }
-        },
-        {
-          "name": "ppt-agent",
-          "score": 0.0,
-          "signals": {
-            "bm25": 11.333,
-            "cos": null,
-            "rrf": 0.01538,
-            "scope_hits": [
-              "cx_build",
-              "cx_web",
-              "用户",
-              "页面"
-            ],
-            "scope_coverage": 0.2222,
-            "rejected": "missing_required_scope",
-            "requirements": [
-              {
-                "kind": "domain",
-                "any": [
-                  "PPT"
-                ],
                 "matched": [],
                 "offline_matched": [],
                 "line": 0
@@ -1108,15 +1262,16 @@
           "name": "scm-skill-creator",
           "score": 0.0,
           "signals": {
-            "bm25": 15.714,
+            "bm25": 14.704,
             "cos": null,
-            "rrf": 0.01613,
+            "rrf": 0.01639,
             "scope_hits": [
               "cx_build",
+              "cx_verify",
               "开发",
               "校验"
             ],
-            "scope_coverage": 0.1667,
+            "scope_coverage": 0.2105,
             "rejected": "missing_required_scope",
             "requirements": [
               {
@@ -1133,15 +1288,15 @@
           "name": "case-disable-and-push",
           "score": 0.0,
           "signals": {
-            "bm25": 11.163,
+            "bm25": 10.415,
             "cos": null,
-            "rrf": 0.01493,
+            "rrf": 0.01538,
             "scope_hits": [
               "cx_build",
               "开发",
               "用户"
             ],
-            "scope_coverage": 0.1667,
+            "scope_coverage": 0.1579,
             "rejected": "missing_required_scope",
             "requirements": [
               {
@@ -1176,13 +1331,13 @@
           "name": "rec2postman",
           "score": 0.0,
           "signals": {
-            "bm25": 5.66,
+            "bm25": 6.176,
             "cos": null,
-            "rrf": 0.01176,
+            "rrf": 0.01333,
             "scope_hits": [
               "用户"
             ],
-            "scope_coverage": 0.0556,
+            "scope_coverage": 0.0526,
             "rejected": "missing_required_scope",
             "requirements": [
               {
@@ -1218,9 +1373,52 @@
               }
             ]
           }
+        },
+        {
+          "name": "serial-assert-fix",
+          "score": 0.0,
+          "signals": {
+            "bm25": 4.655,
+            "cos": null,
+            "rrf": 0.0125,
+            "scope_hits": [
+              "cx_verify",
+              "用户"
+            ],
+            "scope_coverage": 0.1053,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "domain",
+                "any": [
+                  "YonBIP",
+                  "iuap-yyc-yontest",
+                  "供应链云",
+                  "YonAPI"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
         }
       ],
-      "latency_ms": 75.36
+      "latency_ms": 68.57
     },
     {
       "id": "user-correction",
@@ -1240,7 +1438,7 @@
           "name": "rec2postman",
           "score": 0.0,
           "signals": {
-            "bm25": 35.942,
+            "bm25": 35.347,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -1300,7 +1498,7 @@
           "name": "scm-skill-creator",
           "score": 0.0,
           "signals": {
-            "bm25": 18.898,
+            "bm25": 16.823,
             "cos": null,
             "rrf": 0.01613,
             "scope_hits": [
@@ -1309,7 +1507,7 @@
               "开发",
               "适用"
             ],
-            "scope_coverage": 0.0816,
+            "scope_coverage": 0.08,
             "rejected": "routing_feedback",
             "requirements": [
               {
@@ -1323,29 +1521,79 @@
           }
         },
         {
-          "name": "domain-modeling",
+          "name": "ste",
           "score": 0.0,
           "signals": {
-            "bm25": 15.158,
+            "bm25": 13.302,
             "cos": null,
             "rrf": 0.01587,
             "scope_hits": [
-              "cx_build",
-              "cx_modify",
-              "cx_recording"
+              "说明",
+              "适用"
             ],
-            "scope_coverage": 0.1667,
-            "rejected": "insufficient_scope_overlap",
-            "requirements": []
+            "scope_coverage": 0.0267,
+            "rejected": "routing_feedback",
+            "requirements": [
+              {
+                "kind": "domain",
+                "any": [
+                  "Agent"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 21
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "ppt-agent",
+          "score": 0.0,
+          "signals": {
+            "bm25": 12.491,
+            "cos": null,
+            "rrf": 0.01562,
+            "scope_hits": [
+              "cx_build",
+              "我做",
+              "适用"
+            ],
+            "scope_coverage": 0.04,
+            "rejected": "routing_feedback",
+            "requirements": [
+              {
+                "kind": "domain",
+                "any": [
+                  "PPT"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
           }
         },
         {
           "name": "case-disable-and-push",
           "score": 0.0,
           "signals": {
-            "bm25": 14.264,
+            "bm25": 12.269,
             "cos": null,
-            "rrf": 0.01562,
+            "rrf": 0.01538,
             "scope_hits": [
               "cx_build",
               "cx_modify",
@@ -1385,40 +1633,6 @@
               }
             ]
           }
-        },
-        {
-          "name": "ppt-agent",
-          "score": 0.0,
-          "signals": {
-            "bm25": 13.664,
-            "cos": null,
-            "rrf": 0.01538,
-            "scope_hits": [
-              "cx_build",
-              "我做",
-              "适用"
-            ],
-            "scope_coverage": 0.04,
-            "rejected": "routing_feedback",
-            "requirements": [
-              {
-                "kind": "domain",
-                "any": [
-                  "PPT"
-                ],
-                "matched": [],
-                "offline_matched": [],
-                "line": 0
-              },
-              {
-                "kind": "intent",
-                "any": [],
-                "matched": [],
-                "offline_matched": [],
-                "line": 0
-              }
-            ]
-          }
         }
       ],
       "targets": [
@@ -1426,7 +1640,7 @@
           "name": "rec2postman",
           "score": 0.0,
           "signals": {
-            "bm25": 35.942,
+            "bm25": 35.347,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -1483,7 +1697,7 @@
           }
         }
       ],
-      "latency_ms": 127.97
+      "latency_ms": 93.94
     },
     {
       "id": "reviewer-python",
@@ -1509,9 +1723,9 @@
       "top": [
         {
           "name": "python",
-          "score": 0.8646,
+          "score": 0.8293,
           "signals": {
-            "bm25": 18.714,
+            "bm25": 16.638,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -1540,7 +1754,7 @@
           "name": "beacon-memory-recall",
           "score": 0.0,
           "signals": {
-            "bm25": 15.514,
+            "bm25": 11.656,
             "cos": null,
             "rrf": 0.01613,
             "scope_hits": [
@@ -1557,7 +1771,7 @@
           "name": "fail-case-scan",
           "score": 0.0,
           "signals": {
-            "bm25": 8.254,
+            "bm25": 6.36,
             "cos": null,
             "rrf": 0.01587,
             "scope_hits": [
@@ -1588,7 +1802,7 @@
           "name": "fastapi",
           "score": 0.0,
           "signals": {
-            "bm25": 8.22,
+            "bm25": 6.283,
             "cos": null,
             "rrf": 0.01562,
             "scope_hits": [
@@ -1619,7 +1833,7 @@
           "name": "tauri",
           "score": 0.0,
           "signals": {
-            "bm25": 7.811,
+            "bm25": 5.825,
             "cos": null,
             "rrf": 0.01538,
             "scope_hits": [
@@ -1647,9 +1861,9 @@
       "targets": [
         {
           "name": "python",
-          "score": 0.8646,
+          "score": 0.8293,
           "signals": {
-            "bm25": 18.714,
+            "bm25": 16.638,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -1678,9 +1892,9 @@
           "name": "serial-assert-fix",
           "score": 0.0,
           "signals": {
-            "bm25": 7.171,
+            "bm25": 4.782,
             "cos": null,
-            "rrf": 0.01493,
+            "rrf": 0.01429,
             "scope_hits": [
               "cx_index",
               "cx_test"
@@ -1721,9 +1935,9 @@
           "name": "case-disable-and-push",
           "score": 0.0,
           "signals": {
-            "bm25": 4.728,
+            "bm25": 3.716,
             "cos": null,
-            "rrf": 0.0119,
+            "rrf": 0.0125,
             "scope_hits": [
               "cx_test"
             ],
@@ -1757,9 +1971,54 @@
               }
             ]
           }
+        },
+        {
+          "name": "rec2postman",
+          "score": 0.0,
+          "signals": {
+            "bm25": 3.056,
+            "cos": null,
+            "rrf": 0.01111,
+            "scope_hits": [],
+            "scope_coverage": 0.0,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "source",
+                "any": [
+                  "record.mjs",
+                  "capture.json",
+                  "DevTools",
+                  "HAR",
+                  "录制",
+                  "recorder",
+                  "capture"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "target",
+                "any": [
+                  "Postman"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
         }
       ],
-      "latency_ms": 81.45
+      "latency_ms": 68.64
     },
     {
       "id": "reviewer-sunrise",
@@ -1779,9 +2038,7 @@
       ],
       "top3_hit": null,
       "positive_surfaced": null,
-      "injected": [
-        "frontend-design"
-      ],
+      "injected": [],
       "surfaced": [
         "frontend-design"
       ],
@@ -1789,11 +2046,11 @@
       "top": [
         {
           "name": "frontend-design",
-          "score": 0.75,
+          "score": 0.703,
           "signals": {
-            "bm25": 9.469,
+            "bm25": 6.257,
             "cos": null,
-            "rrf": 0.01429,
+            "rrf": 0.01389,
             "scope_hits": [
               "cx_visual",
               "cx_web"
@@ -1807,7 +2064,7 @@
           "name": "smyw",
           "score": 0.0,
           "signals": {
-            "bm25": 19.723,
+            "bm25": 16.747,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -1841,7 +2098,7 @@
           "name": "react",
           "score": 0.0,
           "signals": {
-            "bm25": 12.684,
+            "bm25": 10.098,
             "cos": null,
             "rrf": 0.01613,
             "scope_hits": [
@@ -1865,18 +2122,19 @@
           }
         },
         {
-          "name": "html-deck",
+          "name": "butler-workflow-orchestrator",
           "score": 0.0,
           "signals": {
-            "bm25": 12.065,
+            "bm25": 9.632,
             "cos": null,
             "rrf": 0.01587,
             "scope_hits": [
-              "cx_modify",
               "cx_web",
-              "js"
+              "run",
+              "打开",
+              "页面"
             ],
-            "scope_coverage": 0.0833,
+            "scope_coverage": 0.1111,
             "rejected": "missing_required_scope",
             "requirements": [
               {
@@ -1897,52 +2155,67 @@
           }
         },
         {
-          "name": "100x",
+          "name": "chrome-extension",
           "score": 0.0,
           "signals": {
-            "bm25": 10.569,
+            "bm25": 7.851,
             "cos": null,
             "rrf": 0.01562,
             "scope_hits": [
-              "cx_visual",
               "cx_web",
               "run"
             ],
-            "scope_coverage": 0.0833,
-            "rejected": "insufficient_scope_overlap",
-            "requirements": []
+            "scope_coverage": 0.0556,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "technology",
+                "any": [
+                  "Chrome",
+                  "Manifest",
+                  "V3"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
           }
         }
       ],
       "targets": [
         {
-          "name": "understand-dashboard",
+          "name": "serial-assert-fix",
           "score": 0.0,
           "signals": {
-            "bm25": 6.857,
+            "bm25": 6.257,
             "cos": null,
-            "rrf": 0.0119,
+            "rrf": 0.0137,
             "scope_hits": [
-              "cx_web"
-            ],
-            "scope_coverage": 0.1,
-            "rejected": "insufficient_scope_overlap",
-            "requirements": []
-          }
-        },
-        {
-          "name": "office",
-          "score": 0.0,
-          "signals": {
-            "bm25": 6.498,
-            "cos": null,
-            "rrf": 0.01124,
-            "scope_hits": [
-              "cx_modify"
+              "位置"
             ],
             "scope_coverage": 0.0278,
             "rejected": "missing_required_scope",
             "requirements": [
+              {
+                "kind": "domain",
+                "any": [
+                  "YonBIP",
+                  "iuap-yyc-yontest",
+                  "供应链云",
+                  "YonAPI"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
               {
                 "kind": "intent",
                 "any": [],
@@ -1954,7 +2227,7 @@
           }
         }
       ],
-      "latency_ms": 111.79
+      "latency_ms": 77.24
     },
     {
       "id": "reviewer-assert",
@@ -1969,42 +2242,24 @@
       "top3_hit": null,
       "positive_surfaced": null,
       "injected": [
-        "systematic-debugging",
-        "tdd"
+        "tdd",
+        "systematic-debugging"
       ],
       "surfaced": [
-        "systematic-debugging",
         "tdd",
-        "mp-tdd",
-        "debugging"
+        "systematic-debugging",
+        "debugging",
+        "mp-tdd"
       ],
       "forbidden_surfaced": [],
       "top": [
         {
-          "name": "systematic-debugging",
-          "score": 0.7862,
-          "signals": {
-            "bm25": 14.44,
-            "cos": null,
-            "rrf": 0.01449,
-            "scope_hits": [
-              "cx_failure",
-              "cx_repair",
-              "cx_test",
-              "test"
-            ],
-            "scope_coverage": 0.2857,
-            "rejected": null,
-            "requirements": []
-          }
-        },
-        {
           "name": "tdd",
-          "score": 0.7641,
+          "score": 0.7689,
           "signals": {
-            "bm25": 13.518,
+            "bm25": 5.514,
             "cos": null,
-            "rrf": 0.01429,
+            "rrf": 0.01205,
             "scope_hits": [
               "cx_failure",
               "cx_repair",
@@ -2017,29 +2272,30 @@
           }
         },
         {
-          "name": "mp-tdd",
-          "score": 0.7436,
+          "name": "systematic-debugging",
+          "score": 0.7685,
           "signals": {
-            "bm25": 12.74,
+            "bm25": 5.19,
             "cos": null,
-            "rrf": 0.01408,
+            "rrf": 0.01176,
             "scope_hits": [
+              "cx_failure",
               "cx_repair",
               "cx_test",
               "test"
             ],
-            "scope_coverage": 0.15,
+            "scope_coverage": 0.2857,
             "rejected": null,
             "requirements": []
           }
         },
         {
           "name": "debugging",
-          "score": 0.7314,
+          "score": 0.7115,
           "signals": {
-            "bm25": 11.933,
+            "bm25": 4.55,
             "cos": null,
-            "rrf": 0.01351,
+            "rrf": 0.01053,
             "scope_hits": [
               "cx_failure",
               "cx_repair",
@@ -2052,10 +2308,28 @@
           }
         },
         {
+          "name": "mp-tdd",
+          "score": 0.6881,
+          "signals": {
+            "bm25": 8.695,
+            "cos": null,
+            "rrf": 0.01408,
+            "scope_hits": [
+              "cx_failure",
+              "cx_repair",
+              "cx_test",
+              "test"
+            ],
+            "scope_coverage": 0.1818,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
           "name": "serial-assert-fix",
           "score": 0.0,
           "signals": {
-            "bm25": 67.411,
+            "bm25": 64.135,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -2115,7 +2389,7 @@
           "name": "serial-assert-fix",
           "score": 0.0,
           "signals": {
-            "bm25": 67.411,
+            "bm25": 64.135,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -2173,9 +2447,9 @@
           "name": "case-disable-and-push",
           "score": 0.0,
           "signals": {
-            "bm25": 10.912,
+            "bm25": 9.345,
             "cos": null,
-            "rrf": 0.01266,
+            "rrf": 0.01429,
             "scope_hits": [
               "cx_failure",
               "cx_test",
@@ -2212,9 +2486,54 @@
               }
             ]
           }
+        },
+        {
+          "name": "rec2postman",
+          "score": 0.0,
+          "signals": {
+            "bm25": 7.911,
+            "cos": null,
+            "rrf": 0.01389,
+            "scope_hits": [],
+            "scope_coverage": 0.0,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "source",
+                "any": [
+                  "record.mjs",
+                  "capture.json",
+                  "DevTools",
+                  "HAR",
+                  "录制",
+                  "recorder",
+                  "capture"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "target",
+                "any": [
+                  "Postman"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
         }
       ],
-      "latency_ms": 102.3
+      "latency_ms": 82.77
     },
     {
       "id": "reviewer-har",
@@ -2238,7 +2557,7 @@
           "name": "rec2postman",
           "score": 0.99,
           "signals": {
-            "bm25": 104.959,
+            "bm25": 104.616,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -2311,7 +2630,7 @@
           "name": "yontest-preset-variable-gap-analysis",
           "score": 0.0,
           "signals": {
-            "bm25": 25.058,
+            "bm25": 25.504,
             "cos": null,
             "rrf": 0.01613,
             "scope_hits": [
@@ -2346,7 +2665,7 @@
           "name": "yontest-transformer",
           "score": 0.0,
           "signals": {
-            "bm25": 23.852,
+            "bm25": 22.886,
             "cos": null,
             "rrf": 0.01587,
             "scope_hits": [
@@ -2373,7 +2692,7 @@
           "name": "bip-api-hub",
           "score": 0.0,
           "signals": {
-            "bm25": 15.05,
+            "bm25": 15.485,
             "cos": null,
             "rrf": 0.01562,
             "scope_hits": [
@@ -2390,7 +2709,7 @@
           "name": "fail-case-scan",
           "score": 0.0,
           "signals": {
-            "bm25": 11.541,
+            "bm25": 11.67,
             "cos": null,
             "rrf": 0.01538,
             "scope_hits": [
@@ -2423,7 +2742,7 @@
           "name": "rec2postman",
           "score": 0.99,
           "signals": {
-            "bm25": 104.959,
+            "bm25": 104.616,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -2493,7 +2812,7 @@
           }
         }
       ],
-      "latency_ms": 71.45
+      "latency_ms": 57.35
     },
     {
       "id": "python-project",
@@ -2512,122 +2831,22 @@
       "positive_surfaced": true,
       "injected": [
         "sqlite",
-        "beacon-memory-recall"
+        "python"
       ],
       "surfaced": [
         "sqlite",
+        "python",
         "beacon-memory-recall",
         "systematic-debugging",
-        "mp-tdd",
-        "tdd",
-        "python"
+        "tdd"
       ],
       "forbidden_surfaced": [],
       "top": [
         {
           "name": "sqlite",
-          "score": 0.8689,
+          "score": 0.8355,
           "signals": {
-            "bm25": 18.143,
-            "cos": null,
-            "rrf": 0.01562,
-            "scope_hits": [
-              "cx_context",
-              "cx_database",
-              "sqlite"
-            ],
-            "scope_coverage": 0.1364,
-            "rejected": null,
-            "requirements": [
-              {
-                "kind": "technology",
-                "any": [
-                  "Designs",
-                  "SQLite",
-                  "WAL"
-                ],
-                "matched": [
-                  "SQLite"
-                ],
-                "offline_matched": [],
-                "line": 0
-              }
-            ]
-          }
-        },
-        {
-          "name": "beacon-memory-recall",
-          "score": 0.7956,
-          "signals": {
-            "bm25": 14.862,
-            "cos": null,
-            "rrf": 0.01515,
-            "scope_hits": [
-              "cx_context",
-              "cx_index",
-              "cx_repair",
-              "cx_test"
-            ],
-            "scope_coverage": 0.1818,
-            "rejected": null,
-            "requirements": []
-          }
-        },
-        {
-          "name": "systematic-debugging",
-          "score": 0.6833,
-          "signals": {
-            "bm25": 10.157,
-            "cos": null,
-            "rrf": 0.01389,
-            "scope_hits": [
-              "cx_repair",
-              "cx_test"
-            ],
-            "scope_coverage": 0.1429,
-            "rejected": null,
-            "requirements": []
-          }
-        },
-        {
-          "name": "mp-tdd",
-          "score": 0.6833,
-          "signals": {
-            "bm25": 8.473,
-            "cos": null,
-            "rrf": 0.0125,
-            "scope_hits": [
-              "cx_repair",
-              "cx_test"
-            ],
-            "scope_coverage": 0.1,
-            "rejected": null,
-            "requirements": []
-          }
-        },
-        {
-          "name": "tdd",
-          "score": 0.6833,
-          "signals": {
-            "bm25": 8.045,
-            "cos": null,
-            "rrf": 0.0119,
-            "scope_hits": [
-              "cx_repair",
-              "cx_test"
-            ],
-            "scope_coverage": 0.0909,
-            "rejected": null,
-            "requirements": []
-          }
-        }
-      ],
-      "targets": [
-        {
-          "name": "sqlite",
-          "score": 0.8689,
-          "signals": {
-            "bm25": 18.143,
+            "bm25": 14.636,
             "cos": null,
             "rrf": 0.01562,
             "scope_hits": [
@@ -2656,11 +2875,122 @@
         },
         {
           "name": "python",
-          "score": 0.6212,
+          "score": 0.7625,
           "signals": {
-            "bm25": 9.086,
+            "bm25": 7.136,
             "cos": null,
-            "rrf": 0.01316,
+            "rrf": 0.01449,
+            "scope_hits": [
+              "cx_test",
+              "python"
+            ],
+            "scope_coverage": 0.0909,
+            "rejected": null,
+            "requirements": [
+              {
+                "kind": "technology",
+                "any": [
+                  "Python"
+                ],
+                "matched": [
+                  "Python"
+                ],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "beacon-memory-recall",
+          "score": 0.7029,
+          "signals": {
+            "bm25": 6.166,
+            "cos": null,
+            "rrf": 0.01389,
+            "scope_hits": [
+              "cx_context",
+              "cx_index",
+              "cx_repair",
+              "cx_test"
+            ],
+            "scope_coverage": 0.1818,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "systematic-debugging",
+          "score": 0.6833,
+          "signals": {
+            "bm25": 4.558,
+            "cos": null,
+            "rrf": 0.01205,
+            "scope_hits": [
+              "cx_repair",
+              "cx_test"
+            ],
+            "scope_coverage": 0.1429,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "tdd",
+          "score": 0.6833,
+          "signals": {
+            "bm25": 3.672,
+            "cos": null,
+            "rrf": 0.01075,
+            "scope_hits": [
+              "cx_repair",
+              "cx_test"
+            ],
+            "scope_coverage": 0.0909,
+            "rejected": null,
+            "requirements": []
+          }
+        }
+      ],
+      "targets": [
+        {
+          "name": "sqlite",
+          "score": 0.8355,
+          "signals": {
+            "bm25": 14.636,
+            "cos": null,
+            "rrf": 0.01562,
+            "scope_hits": [
+              "cx_context",
+              "cx_database",
+              "sqlite"
+            ],
+            "scope_coverage": 0.1364,
+            "rejected": null,
+            "requirements": [
+              {
+                "kind": "technology",
+                "any": [
+                  "Designs",
+                  "SQLite",
+                  "WAL"
+                ],
+                "matched": [
+                  "SQLite"
+                ],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "python",
+          "score": 0.7625,
+          "signals": {
+            "bm25": 7.136,
+            "cos": null,
+            "rrf": 0.01449,
             "scope_hits": [
               "cx_test",
               "python"
@@ -2686,9 +3016,9 @@
           "name": "serial-assert-fix",
           "score": 0.0,
           "signals": {
-            "bm25": 21.395,
+            "bm25": 16.953,
             "cos": null,
-            "rrf": 0.01613,
+            "rrf": 0.01587,
             "scope_hits": [
               "cx_database",
               "cx_index",
@@ -2734,9 +3064,9 @@
           "name": "case-disable-and-push",
           "score": 0.0,
           "signals": {
-            "bm25": 10.349,
+            "bm25": 8.42,
             "cos": null,
-            "rrf": 0.01408,
+            "rrf": 0.01493,
             "scope_hits": [
               "cx_context",
               "cx_test",
@@ -2775,7 +3105,7 @@
           }
         }
       ],
-      "latency_ms": 114.13
+      "latency_ms": 82.07
     },
     {
       "id": "capture-positive",
@@ -2799,7 +3129,7 @@
           "name": "rec2postman",
           "score": 0.99,
           "signals": {
-            "bm25": 88.152,
+            "bm25": 86.476,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -2868,7 +3198,7 @@
           "name": "obsidian-cli",
           "score": 0.0,
           "signals": {
-            "bm25": 9.527,
+            "bm25": 8.118,
             "cos": null,
             "rrf": 0.01613,
             "scope_hits": [
@@ -2889,43 +3219,37 @@
           }
         },
         {
-          "name": "web-testing",
+          "name": "browser-skill",
           "score": 0.0,
           "signals": {
-            "bm25": 8.223,
+            "bm25": 6.196,
             "cos": null,
             "rrf": 0.01587,
             "scope_hits": [
-              "cx_browser",
-              "cx_recording"
-            ],
-            "scope_coverage": 0.1333,
-            "rejected": "insufficient_scope_overlap",
-            "requirements": []
-          }
-        },
-        {
-          "name": "domain-modeling",
-          "score": 0.0,
-          "signals": {
-            "bm25": 6.903,
-            "cos": null,
-            "rrf": 0.01562,
-            "scope_hits": [
-              "cx_recording"
+              "cx_browser"
             ],
             "scope_coverage": 0.0667,
             "rejected": "insufficient_scope_overlap",
-            "requirements": []
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [
+                  "browser"
+                ],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
           }
         },
         {
           "name": "linux-ops",
           "score": 0.0,
           "signals": {
-            "bm25": 6.772,
+            "bm25": 5.81,
             "cos": null,
-            "rrf": 0.01538,
+            "rrf": 0.01562,
             "scope_hits": [
               "capture",
               "cx_recording"
@@ -2945,6 +3269,22 @@
               }
             ]
           }
+        },
+        {
+          "name": "web-testing",
+          "score": 0.0,
+          "signals": {
+            "bm25": 5.577,
+            "cos": null,
+            "rrf": 0.01538,
+            "scope_hits": [
+              "cx_browser",
+              "cx_recording"
+            ],
+            "scope_coverage": 0.1333,
+            "rejected": "insufficient_scope_overlap",
+            "requirements": []
+          }
         }
       ],
       "targets": [
@@ -2952,7 +3292,7 @@
           "name": "rec2postman",
           "score": 0.99,
           "signals": {
-            "bm25": 88.152,
+            "bm25": 86.476,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -3018,7 +3358,7 @@
           }
         }
       ],
-      "latency_ms": 71.58
+      "latency_ms": 52.67
     },
     {
       "id": "har-positive",
@@ -3042,7 +3382,7 @@
           "name": "rec2postman",
           "score": 0.99,
           "signals": {
-            "bm25": 40.156,
+            "bm25": 38.74,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -3104,7 +3444,7 @@
           "name": "harmonyos",
           "score": 0.0,
           "signals": {
-            "bm25": 14.206,
+            "bm25": 13.045,
             "cos": null,
             "rrf": 0.01613,
             "scope_hits": [
@@ -3135,7 +3475,7 @@
           "name": "yontest-transformer",
           "score": 0.0,
           "signals": {
-            "bm25": 11.034,
+            "bm25": 10.046,
             "cos": null,
             "rrf": 0.01587,
             "scope_hits": [
@@ -3159,7 +3499,7 @@
           "name": "web-testing",
           "score": 0.0,
           "signals": {
-            "bm25": 9.108,
+            "bm25": 7.692,
             "cos": null,
             "rrf": 0.01562,
             "scope_hits": [
@@ -3172,18 +3512,30 @@
           }
         },
         {
-          "name": "domain-modeling",
+          "name": "chrome-extension",
           "score": 0.0,
           "signals": {
-            "bm25": 6.153,
+            "bm25": 5.676,
             "cos": null,
             "rrf": 0.01538,
             "scope_hits": [
-              "cx_recording"
+              "devtool"
             ],
             "scope_coverage": 0.0833,
-            "rejected": "insufficient_scope_overlap",
-            "requirements": []
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "technology",
+                "any": [
+                  "Chrome",
+                  "Manifest",
+                  "V3"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
           }
         }
       ],
@@ -3192,7 +3544,7 @@
           "name": "rec2postman",
           "score": 0.99,
           "signals": {
-            "bm25": 40.156,
+            "bm25": 38.74,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -3251,7 +3603,7 @@
           }
         }
       ],
-      "latency_ms": 79.11
+      "latency_ms": 47.66
     },
     {
       "id": "named-tdd",
@@ -3279,10 +3631,11 @@
           "name": "mp-tdd",
           "score": 0.9859,
           "signals": {
-            "bm25": 39.893,
+            "bm25": 40.083,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
+              "cx_refactor",
               "cx_test",
               "green",
               "mp",
@@ -3291,19 +3644,20 @@
               "tdd",
               "test"
             ],
-            "scope_coverage": 0.875,
+            "scope_coverage": 0.8889,
             "rejected": null,
             "requirements": []
           }
         },
         {
           "name": "test-driven-development",
-          "score": 0.9341,
+          "score": 0.9368,
           "signals": {
-            "bm25": 25.457,
+            "bm25": 25.988,
             "cos": null,
             "rrf": 0.01613,
             "scope_hits": [
+              "cx_refactor",
               "cx_test",
               "green",
               "red",
@@ -3311,23 +3665,23 @@
               "tdd",
               "test"
             ],
-            "scope_coverage": 0.75,
+            "scope_coverage": 0.7778,
             "rejected": null,
             "requirements": []
           }
         },
         {
           "name": "typescript",
-          "score": 0.7607,
+          "score": 0.75,
           "signals": {
-            "bm25": 13.386,
+            "bm25": 11.205,
             "cos": null,
             "rrf": 0.01587,
             "scope_hits": [
               "cx_test",
               "typescript"
             ],
-            "scope_coverage": 0.25,
+            "scope_coverage": 0.2222,
             "rejected": null,
             "requirements": [
               {
@@ -3347,52 +3701,36 @@
         },
         {
           "name": "tdd",
-          "score": 0.7135,
+          "score": 0.75,
           "signals": {
-            "bm25": 11.699,
+            "bm25": 9.475,
             "cos": null,
-            "rrf": 0.01562,
+            "rrf": 0.01515,
             "scope_hits": [
               "cx_test",
               "tdd",
               "test"
             ],
-            "scope_coverage": 0.375,
+            "scope_coverage": 0.3333,
             "rejected": null,
             "requirements": []
           }
         },
         {
-          "name": "wechat-miniprogram",
+          "name": "recording-architecture-decisions",
           "score": 0.0,
           "signals": {
-            "bm25": 11.592,
+            "bm25": 10.846,
             "cos": null,
-            "rrf": 0.01538,
+            "rrf": 0.01562,
             "scope_hits": [
+              "cx_refactor",
               "cx_test",
-              "mp",
               "test"
             ],
-            "scope_coverage": 0.375,
-            "rejected": "missing_required_scope",
-            "requirements": [
-              {
-                "kind": "technology",
-                "any": [
-                  "WeChat",
-                  "Mini",
-                  "Programs",
-                  "WXML",
-                  "WXSS",
-                  "Skyline",
-                  "Taro"
-                ],
-                "matched": [],
-                "offline_matched": [],
-                "line": 0
-              }
-            ]
+            "scope_coverage": 0.3333,
+            "rejected": "insufficient_scope_overlap",
+            "requirements": []
           }
         }
       ],
@@ -3401,10 +3739,11 @@
           "name": "mp-tdd",
           "score": 0.9859,
           "signals": {
-            "bm25": 39.893,
+            "bm25": 40.083,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
+              "cx_refactor",
               "cx_test",
               "green",
               "mp",
@@ -3413,13 +3752,13 @@
               "tdd",
               "test"
             ],
-            "scope_coverage": 0.875,
+            "scope_coverage": 0.8889,
             "rejected": null,
             "requirements": []
           }
         }
       ],
-      "latency_ms": 87.51
+      "latency_ms": 58.78
     },
     {
       "id": "named-style",
@@ -3441,9 +3780,9 @@
       "top": [
         {
           "name": "caveman",
-          "score": 0.8376,
+          "score": 0.8381,
           "signals": {
-            "bm25": 17.013,
+            "bm25": 17.138,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -3459,7 +3798,7 @@
           "name": "caveman-help",
           "score": 0.0,
           "signals": {
-            "bm25": 10.709,
+            "bm25": 10.71,
             "cos": null,
             "rrf": 0.01613,
             "scope_hits": [
@@ -3474,7 +3813,7 @@
           "name": "unslop-text",
           "score": 0.0,
           "signals": {
-            "bm25": 10.294,
+            "bm25": 10.233,
             "cos": null,
             "rrf": 0.01587,
             "scope_hits": [
@@ -3490,7 +3829,7 @@
           "name": "caveman-commit",
           "score": 0.0,
           "signals": {
-            "bm25": 10.026,
+            "bm25": 10.092,
             "cos": null,
             "rrf": 0.01562,
             "scope_hits": [
@@ -3505,7 +3844,7 @@
           "name": "caveman-review",
           "score": 0.0,
           "signals": {
-            "bm25": 9.865,
+            "bm25": 9.811,
             "cos": null,
             "rrf": 0.01538,
             "scope_hits": [
@@ -3528,9 +3867,9 @@
       "targets": [
         {
           "name": "caveman",
-          "score": 0.8376,
+          "score": 0.8381,
           "signals": {
-            "bm25": 17.013,
+            "bm25": 17.138,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -3543,7 +3882,7 @@
           }
         }
       ],
-      "latency_ms": 94.17
+      "latency_ms": 42.36
     },
     {
       "id": "react-tests",
@@ -3570,18 +3909,17 @@
       ],
       "surfaced": [
         "react",
-        "mp-tdd",
         "web-testing"
       ],
       "forbidden_surfaced": [],
       "top": [
         {
           "name": "react",
-          "score": 0.7948,
+          "score": 0.7741,
           "signals": {
-            "bm25": 14.826,
+            "bm25": 10.626,
             "cos": null,
-            "rrf": 0.01639,
+            "rrf": 0.01613,
             "scope_hits": [
               "cx_build",
               "cx_web",
@@ -3606,28 +3944,12 @@
           }
         },
         {
-          "name": "mp-tdd",
-          "score": 0.6833,
-          "signals": {
-            "bm25": 8.05,
-            "cos": null,
-            "rrf": 0.0125,
-            "scope_hits": [
-              "cx_build",
-              "cx_test"
-            ],
-            "scope_coverage": 0.1667,
-            "rejected": null,
-            "requirements": []
-          }
-        },
-        {
           "name": "web-testing",
           "score": 0.6833,
           "signals": {
-            "bm25": 6.696,
+            "bm25": 3.797,
             "cos": null,
-            "rrf": 0.01111,
+            "rrf": 0.01149,
             "scope_hits": [
               "cx_test",
               "cx_web"
@@ -3641,9 +3963,9 @@
           "name": "scm-skill-creator",
           "score": 0.0,
           "signals": {
-            "bm25": 14.145,
+            "bm25": 12.073,
             "cos": null,
-            "rrf": 0.01613,
+            "rrf": 0.01639,
             "scope_hits": [
               "cx_build",
               "开发",
@@ -3663,12 +3985,45 @@
           }
         },
         {
+          "name": "butler-workflow-orchestrator",
+          "score": 0.0,
+          "signals": {
+            "bm25": 9.744,
+            "cos": null,
+            "rrf": 0.01587,
+            "scope_hits": [
+              "cx_test",
+              "cx_web",
+              "测试",
+              "页面"
+            ],
+            "scope_coverage": 0.3333,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
           "name": "case-disable-and-push",
           "score": 0.0,
           "signals": {
-            "bm25": 11.579,
+            "bm25": 9.691,
             "cos": null,
-            "rrf": 0.01587,
+            "rrf": 0.01562,
             "scope_hits": [
               "cx_build",
               "cx_test",
@@ -3710,11 +4065,11 @@
       "targets": [
         {
           "name": "react",
-          "score": 0.7948,
+          "score": 0.7741,
           "signals": {
-            "bm25": 14.826,
+            "bm25": 10.626,
             "cos": null,
-            "rrf": 0.01639,
+            "rrf": 0.01613,
             "scope_hits": [
               "cx_build",
               "cx_web",
@@ -3742,9 +4097,9 @@
           "name": "scm-skill-creator",
           "score": 0.0,
           "signals": {
-            "bm25": 14.145,
+            "bm25": 12.073,
             "cos": null,
-            "rrf": 0.01613,
+            "rrf": 0.01639,
             "scope_hits": [
               "cx_build",
               "开发",
@@ -3767,9 +4122,9 @@
           "name": "case-disable-and-push",
           "score": 0.0,
           "signals": {
-            "bm25": 11.579,
+            "bm25": 9.691,
             "cos": null,
-            "rrf": 0.01587,
+            "rrf": 0.01562,
             "scope_hits": [
               "cx_build",
               "cx_test",
@@ -3806,9 +4161,52 @@
               }
             ]
           }
+        },
+        {
+          "name": "serial-assert-fix",
+          "score": 0.0,
+          "signals": {
+            "bm25": 4.93,
+            "cos": null,
+            "rrf": 0.01351,
+            "scope_hits": [
+              "cx_test",
+              "测试"
+            ],
+            "scope_coverage": 0.1667,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "domain",
+                "any": [
+                  "YonBIP",
+                  "iuap-yyc-yontest",
+                  "供应链云",
+                  "YonAPI"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
         }
       ],
-      "latency_ms": 117.26
+      "latency_ms": 67.7
     },
     {
       "id": "prototype-zh",
@@ -3832,23 +4230,23 @@
       "positive_surfaced": true,
       "injected": [
         "100x",
-        "frontend-design"
+        "ui-ux-pro-max"
       ],
       "surfaced": [
         "100x",
-        "frontend-design",
         "ui-ux-pro-max",
+        "frontend-design",
         "ui-styling"
       ],
       "forbidden_surfaced": [],
       "top": [
         {
           "name": "100x",
-          "score": 0.8235,
+          "score": 0.848,
           "signals": {
-            "bm25": 14.304,
+            "bm25": 8.965,
             "cos": null,
-            "rrf": 0.01613,
+            "rrf": 0.01538,
             "scope_hits": [
               "cx_build",
               "cx_prototype",
@@ -3861,28 +4259,12 @@
           }
         },
         {
-          "name": "frontend-design",
-          "score": 0.75,
-          "signals": {
-            "bm25": 7.218,
-            "cos": null,
-            "rrf": 0.01333,
-            "scope_hits": [
-              "cx_visual",
-              "cx_web"
-            ],
-            "scope_coverage": 0.0714,
-            "rejected": null,
-            "requirements": []
-          }
-        },
-        {
           "name": "ui-ux-pro-max",
           "score": 0.75,
           "signals": {
-            "bm25": 6.881,
+            "bm25": 4.162,
             "cos": null,
-            "rrf": 0.01299,
+            "rrf": 0.0122,
             "scope_hits": [
               "cx_build",
               "cx_web"
@@ -3893,12 +4275,28 @@
           }
         },
         {
-          "name": "ui-styling",
-          "score": 0.6833,
+          "name": "frontend-design",
+          "score": 0.7022,
           "signals": {
-            "bm25": 8.228,
+            "bm25": 5.479,
             "cos": null,
-            "rrf": 0.01429,
+            "rrf": 0.01408,
+            "scope_hits": [
+              "cx_visual",
+              "cx_web"
+            ],
+            "scope_coverage": 0.0714,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "ui-styling",
+          "score": 0.702,
+          "signals": {
+            "bm25": 5.322,
+            "cos": null,
+            "rrf": 0.0137,
             "scope_hits": [
               "cx_build",
               "cx_visual"
@@ -3909,21 +4307,33 @@
           }
         },
         {
-          "name": "smyw",
+          "name": "case-disable-and-push",
           "score": 0.0,
           "signals": {
-            "bm25": 14.414,
+            "bm25": 12.26,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
               "cx_build",
               "cx_prototype",
-              "cx_web",
-              "原型"
+              "保留",
+              "场景",
+              "开发"
             ],
-            "scope_coverage": 0.1429,
+            "scope_coverage": 0.1786,
             "rejected": "missing_required_scope",
             "requirements": [
+              {
+                "kind": "domain",
+                "any": [
+                  "YonBIP",
+                  "iuap-yyc-yontest",
+                  "供应链云"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
               {
                 "kind": "intent",
                 "any": [],
@@ -3945,11 +4355,11 @@
       "targets": [
         {
           "name": "100x",
-          "score": 0.8235,
+          "score": 0.848,
           "signals": {
-            "bm25": 14.304,
+            "bm25": 8.965,
             "cos": null,
-            "rrf": 0.01613,
+            "rrf": 0.01538,
             "scope_hits": [
               "cx_build",
               "cx_prototype",
@@ -3965,9 +4375,9 @@
           "name": "case-disable-and-push",
           "score": 0.0,
           "signals": {
-            "bm25": 13.147,
+            "bm25": 12.26,
             "cos": null,
-            "rrf": 0.01587,
+            "rrf": 0.01639,
             "scope_hits": [
               "cx_build",
               "cx_prototype",
@@ -4010,9 +4420,9 @@
           "name": "scm-skill-creator",
           "score": 0.0,
           "signals": {
-            "bm25": 11.267,
+            "bm25": 10.298,
             "cos": null,
-            "rrf": 0.01538,
+            "rrf": 0.01587,
             "scope_hits": [
               "cx_build",
               "开发"
@@ -4031,28 +4441,12 @@
           }
         },
         {
-          "name": "brand",
-          "score": 0.0,
-          "signals": {
-            "bm25": 8.467,
-            "cos": null,
-            "rrf": 0.01471,
-            "scope_hits": [
-              "cx_build",
-              "cx_visual"
-            ],
-            "scope_coverage": 0.0714,
-            "rejected": "insufficient_scope_overlap",
-            "requirements": []
-          }
-        },
-        {
           "name": "serial-assert-fix",
           "score": 0.0,
           "signals": {
-            "bm25": 6.732,
+            "bm25": 5.632,
             "cos": null,
-            "rrf": 0.01266,
+            "rrf": 0.01429,
             "scope_hits": [
               "cx_prototype",
               "场景"
@@ -4088,9 +4482,70 @@
               }
             ]
           }
+        },
+        {
+          "name": "brand",
+          "score": 0.0,
+          "signals": {
+            "bm25": 5.073,
+            "cos": null,
+            "rrf": 0.01282,
+            "scope_hits": [
+              "cx_build",
+              "cx_visual"
+            ],
+            "scope_coverage": 0.0714,
+            "rejected": "insufficient_scope_overlap",
+            "requirements": []
+          }
+        },
+        {
+          "name": "rec2postman",
+          "score": 0.0,
+          "signals": {
+            "bm25": 3.747,
+            "cos": null,
+            "rrf": 0.01163,
+            "scope_hits": [],
+            "scope_coverage": 0.0,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "source",
+                "any": [
+                  "record.mjs",
+                  "capture.json",
+                  "DevTools",
+                  "HAR",
+                  "录制",
+                  "recorder",
+                  "capture"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "target",
+                "any": [
+                  "Postman"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
         }
       ],
-      "latency_ms": 105.38
+      "latency_ms": 65.44
     },
     {
       "id": "serial-positive",
@@ -4114,7 +4569,6 @@
         "serial-assert-fix",
         "yontest-transformer",
         "systematic-debugging",
-        "mp-tdd",
         "tdd"
       ],
       "forbidden_surfaced": [],
@@ -4123,7 +4577,7 @@
           "name": "serial-assert-fix",
           "score": 0.99,
           "signals": {
-            "bm25": 148.265,
+            "bm25": 146.594,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -4201,7 +4655,7 @@
           "name": "yontest-transformer",
           "score": 0.99,
           "signals": {
-            "bm25": 66.879,
+            "bm25": 65.349,
             "cos": null,
             "rrf": 0.01613,
             "scope_hits": [
@@ -4239,9 +4693,9 @@
           "name": "systematic-debugging",
           "score": 0.6833,
           "signals": {
-            "bm25": 8.912,
+            "bm25": 3.791,
             "cos": null,
-            "rrf": 0.01389,
+            "rrf": 0.01333,
             "scope_hits": [
               "cx_repair",
               "cx_test"
@@ -4252,28 +4706,12 @@
           }
         },
         {
-          "name": "mp-tdd",
-          "score": 0.6833,
-          "signals": {
-            "bm25": 8.473,
-            "cos": null,
-            "rrf": 0.0137,
-            "scope_hits": [
-              "cx_repair",
-              "cx_test"
-            ],
-            "scope_coverage": 0.1,
-            "rejected": null,
-            "requirements": []
-          }
-        },
-        {
           "name": "tdd",
           "score": 0.6833,
           "signals": {
-            "bm25": 8.045,
+            "bm25": 3.437,
             "cos": null,
-            "rrf": 0.01351,
+            "rrf": 0.01266,
             "scope_hits": [
               "cx_repair",
               "cx_test"
@@ -4282,6 +4720,52 @@
             "rejected": null,
             "requirements": []
           }
+        },
+        {
+          "name": "yontest-preset-variable-gap-analysis",
+          "score": 0.0,
+          "signals": {
+            "bm25": 48.193,
+            "cos": null,
+            "rrf": 0.01587,
+            "scope_hits": [
+              "cx_history",
+              "cx_order",
+              "cx_script_transform",
+              "cx_test",
+              "串行",
+              "历史",
+              "同一",
+              "后置",
+              "差异",
+              "执行",
+              "断言",
+              "置脚",
+              "脚本",
+              "行历",
+              "顺序"
+            ],
+            "scope_coverage": 0.4286,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [
+                  "history"
+                ],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
         }
       ],
       "targets": [
@@ -4289,7 +4773,7 @@
           "name": "serial-assert-fix",
           "score": 0.99,
           "signals": {
-            "bm25": 148.265,
+            "bm25": 146.594,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -4367,9 +4851,9 @@
           "name": "fail-case-scan",
           "score": 0.0,
           "signals": {
-            "bm25": 27.251,
+            "bm25": 26.304,
             "cos": null,
-            "rrf": 0.01538,
+            "rrf": 0.01562,
             "scope_hits": [
               "cx_history",
               "cx_test",
@@ -4404,7 +4888,7 @@
           "name": "case-disable-and-push",
           "score": 0.0,
           "signals": {
-            "bm25": 19.447,
+            "bm25": 19.024,
             "cos": null,
             "rrf": 0.01515,
             "scope_hits": [
@@ -4451,9 +4935,9 @@
           "name": "rec2postman",
           "score": 0.0,
           "signals": {
-            "bm25": 10.585,
+            "bm25": 11.381,
             "cos": null,
-            "rrf": 0.01429,
+            "rrf": 0.01449,
             "scope_hits": [
               "yonapi"
             ],
@@ -4495,7 +4979,7 @@
           }
         }
       ],
-      "latency_ms": 121.32
+      "latency_ms": 71.86
     },
     {
       "id": "serial-offline",
@@ -4529,7 +5013,7 @@
           "name": "serial-assert-fix",
           "score": 0.99,
           "signals": {
-            "bm25": 127.029,
+            "bm25": 123.66,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -4604,7 +5088,7 @@
           "name": "yontest-transformer",
           "score": 0.99,
           "signals": {
-            "bm25": 62.002,
+            "bm25": 57.82,
             "cos": null,
             "rrf": 0.01613,
             "scope_hits": [
@@ -4640,11 +5124,11 @@
         },
         {
           "name": "systematic-debugging",
-          "score": 0.772,
+          "score": 0.7685,
           "signals": {
-            "bm25": 13.837,
+            "bm25": 5.19,
             "cos": null,
-            "rrf": 0.01449,
+            "rrf": 0.01389,
             "scope_hits": [
               "cx_failure",
               "cx_repair",
@@ -4657,11 +5141,11 @@
         },
         {
           "name": "tdd",
-          "score": 0.75,
+          "score": 0.7679,
           "signals": {
-            "bm25": 12.491,
+            "bm25": 4.706,
             "cos": null,
-            "rrf": 0.01408,
+            "rrf": 0.01333,
             "scope_hits": [
               "cx_failure",
               "cx_repair",
@@ -4674,11 +5158,11 @@
         },
         {
           "name": "debugging",
-          "score": 0.7395,
+          "score": 0.7112,
           "signals": {
-            "bm25": 12.205,
+            "bm25": 4.286,
             "cos": null,
-            "rrf": 0.01389,
+            "rrf": 0.0125,
             "scope_hits": [
               "cx_failure",
               "cx_repair",
@@ -4695,7 +5179,7 @@
           "name": "serial-assert-fix",
           "score": 0.99,
           "signals": {
-            "bm25": 127.029,
+            "bm25": 123.66,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -4770,7 +5254,7 @@
           "name": "fail-case-scan",
           "score": 0.0,
           "signals": {
-            "bm25": 33.637,
+            "bm25": 31.072,
             "cos": null,
             "rrf": 0.01562,
             "scope_hits": [
@@ -4809,7 +5293,7 @@
           "name": "case-disable-and-push",
           "score": 0.0,
           "signals": {
-            "bm25": 23.621,
+            "bm25": 23.141,
             "cos": null,
             "rrf": 0.01515,
             "scope_hits": [
@@ -4859,9 +5343,9 @@
           "name": "rec2postman",
           "score": 0.0,
           "signals": {
-            "bm25": 6.318,
+            "bm25": 7.152,
             "cos": null,
-            "rrf": 0.01124,
+            "rrf": 0.01429,
             "scope_hits": [
               "json"
             ],
@@ -4903,7 +5387,7 @@
           }
         }
       ],
-      "latency_ms": 155.4
+      "latency_ms": 82.27
     },
     {
       "id": "disable-positive",
@@ -4932,11 +5416,12 @@
           "name": "case-disable-and-push",
           "score": 0.99,
           "signals": {
-            "bm25": 123.265,
+            "bm25": 123.526,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
               "cx_build",
+              "cx_completion_check",
               "cx_disable",
               "cx_failure",
               "cx_history",
@@ -4966,7 +5451,7 @@
               "送上",
               "量停"
             ],
-            "scope_coverage": 0.7838,
+            "scope_coverage": 0.7895,
             "rejected": null,
             "requirements": [
               {
@@ -5007,7 +5492,7 @@
           "name": "bip-api-hub",
           "score": 0.0,
           "signals": {
-            "bm25": 67.82,
+            "bm25": 62.572,
             "cos": null,
             "rrf": 0.01613,
             "scope_hits": [
@@ -5026,7 +5511,7 @@
               "行历",
               "量停"
             ],
-            "scope_coverage": 0.3784,
+            "scope_coverage": 0.3684,
             "rejected": "insufficient_scope_overlap",
             "requirements": []
           }
@@ -5035,7 +5520,7 @@
           "name": "serial-assert-fix",
           "score": 0.0,
           "signals": {
-            "bm25": 46.596,
+            "bm25": 45.171,
             "cos": null,
             "rrf": 0.01587,
             "scope_hits": [
@@ -5052,7 +5537,7 @@
               "用例",
               "行历"
             ],
-            "scope_coverage": 0.3243,
+            "scope_coverage": 0.3158,
             "rejected": "missing_required_scope",
             "requirements": [
               {
@@ -5090,7 +5575,7 @@
           "name": "yontest-transformer",
           "score": 0.0,
           "signals": {
-            "bm25": 46.187,
+            "bm25": 44.904,
             "cos": null,
             "rrf": 0.01562,
             "scope_hits": [
@@ -5104,7 +5589,7 @@
               "用例",
               "行历"
             ],
-            "scope_coverage": 0.2432,
+            "scope_coverage": 0.2368,
             "rejected": "missing_required_scope",
             "requirements": [
               {
@@ -5121,7 +5606,7 @@
           "name": "fail-case-scan",
           "score": 0.0,
           "signals": {
-            "bm25": 40.569,
+            "bm25": 39.555,
             "cos": null,
             "rrf": 0.01538,
             "scope_hits": [
@@ -5134,7 +5619,7 @@
               "行历",
               "败用"
             ],
-            "scope_coverage": 0.2162,
+            "scope_coverage": 0.2105,
             "rejected": "missing_required_scope",
             "requirements": [
               {
@@ -5162,11 +5647,12 @@
           "name": "case-disable-and-push",
           "score": 0.99,
           "signals": {
-            "bm25": 123.265,
+            "bm25": 123.526,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
               "cx_build",
+              "cx_completion_check",
               "cx_disable",
               "cx_failure",
               "cx_history",
@@ -5196,7 +5682,7 @@
               "送上",
               "量停"
             ],
-            "scope_coverage": 0.7838,
+            "scope_coverage": 0.7895,
             "rejected": null,
             "requirements": [
               {
@@ -5237,7 +5723,7 @@
           "name": "serial-assert-fix",
           "score": 0.0,
           "signals": {
-            "bm25": 46.596,
+            "bm25": 45.171,
             "cos": null,
             "rrf": 0.01587,
             "scope_hits": [
@@ -5254,7 +5740,7 @@
               "用例",
               "行历"
             ],
-            "scope_coverage": 0.3243,
+            "scope_coverage": 0.3158,
             "rejected": "missing_required_scope",
             "requirements": [
               {
@@ -5292,7 +5778,7 @@
           "name": "yontest-transformer",
           "score": 0.0,
           "signals": {
-            "bm25": 46.187,
+            "bm25": 44.904,
             "cos": null,
             "rrf": 0.01562,
             "scope_hits": [
@@ -5306,7 +5792,7 @@
               "用例",
               "行历"
             ],
-            "scope_coverage": 0.2432,
+            "scope_coverage": 0.2368,
             "rejected": "missing_required_scope",
             "requirements": [
               {
@@ -5323,7 +5809,7 @@
           "name": "fail-case-scan",
           "score": 0.0,
           "signals": {
-            "bm25": 40.569,
+            "bm25": 39.555,
             "cos": null,
             "rrf": 0.01538,
             "scope_hits": [
@@ -5336,7 +5822,7 @@
               "行历",
               "败用"
             ],
-            "scope_coverage": 0.2162,
+            "scope_coverage": 0.2105,
             "rejected": "missing_required_scope",
             "requirements": [
               {
@@ -5362,7 +5848,7 @@
           "name": "rec2postman",
           "score": 0.0,
           "signals": {
-            "bm25": 12.31,
+            "bm25": 12.839,
             "cos": null,
             "rrf": 0.01449,
             "scope_hits": [
@@ -5370,7 +5856,7 @@
               "接口",
               "用例"
             ],
-            "scope_coverage": 0.0811,
+            "scope_coverage": 0.0789,
             "rejected": "missing_required_scope",
             "requirements": [
               {
@@ -5408,7 +5894,7 @@
           }
         }
       ],
-      "latency_ms": 119.04
+      "latency_ms": 83.6
     },
     {
       "id": "disable-readonly",
@@ -5432,7 +5918,7 @@
           "name": "case-disable-and-push",
           "score": 0.0,
           "signals": {
-            "bm25": 51.59,
+            "bm25": 48.39,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -5491,7 +5977,7 @@
           "name": "bip-api-hub",
           "score": 0.0,
           "signals": {
-            "bm25": 39.695,
+            "bm25": 32.78,
             "cos": null,
             "rrf": 0.01613,
             "scope_hits": [
@@ -5514,7 +6000,7 @@
           "name": "serial-assert-fix",
           "score": 0.0,
           "signals": {
-            "bm25": 32.821,
+            "bm25": 31.423,
             "cos": null,
             "rrf": 0.01587,
             "scope_hits": [
@@ -5565,7 +6051,7 @@
           "name": "fail-case-scan",
           "score": 0.0,
           "signals": {
-            "bm25": 30.065,
+            "bm25": 28.718,
             "cos": null,
             "rrf": 0.01562,
             "scope_hits": [
@@ -5599,10 +6085,10 @@
           }
         },
         {
-          "name": "yontest-transformer",
+          "name": "yontest-preset-variable-gap-analysis",
           "score": 0.0,
           "signals": {
-            "bm25": 29.671,
+            "bm25": 26.928,
             "cos": null,
             "rrf": 0.01538,
             "scope_hits": [
@@ -5610,13 +6096,25 @@
               "cx_failure",
               "cx_history",
               "历史",
+              "原因",
               "失败",
               "执行",
+              "查看",
+              "状态",
               "行历"
             ],
-            "scope_coverage": 0.25,
+            "scope_coverage": 0.3571,
             "rejected": "missing_required_scope",
             "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [
+                  "history"
+                ],
+                "offline_matched": [],
+                "line": 0
+              },
               {
                 "kind": "intent",
                 "any": [],
@@ -5633,7 +6131,7 @@
           "name": "case-disable-and-push",
           "score": 0.0,
           "signals": {
-            "bm25": 51.59,
+            "bm25": 48.39,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -5692,7 +6190,7 @@
           "name": "serial-assert-fix",
           "score": 0.0,
           "signals": {
-            "bm25": 32.821,
+            "bm25": 31.423,
             "cos": null,
             "rrf": 0.01587,
             "scope_hits": [
@@ -5743,7 +6241,7 @@
           "name": "fail-case-scan",
           "score": 0.0,
           "signals": {
-            "bm25": 30.065,
+            "bm25": 28.718,
             "cos": null,
             "rrf": 0.01562,
             "scope_hits": [
@@ -5780,9 +6278,9 @@
           "name": "yontest-transformer",
           "score": 0.0,
           "signals": {
-            "bm25": 29.671,
+            "bm25": 25.822,
             "cos": null,
-            "rrf": 0.01538,
+            "rrf": 0.01515,
             "scope_hits": [
               "cx_context",
               "cx_failure",
@@ -5809,9 +6307,9 @@
           "name": "rec2postman",
           "score": 0.0,
           "signals": {
-            "bm25": 6.283,
+            "bm25": 6.703,
             "cos": null,
-            "rrf": 0.01205,
+            "rrf": 0.01389,
             "scope_hits": [
               "yonbip"
             ],
@@ -5853,7 +6351,7 @@
           }
         }
       ],
-      "latency_ms": 99.12
+      "latency_ms": 72.02
     },
     {
       "id": "serial-real-mismatch",
@@ -5877,11 +6375,11 @@
       "top": [
         {
           "name": "systematic-debugging",
-          "score": 0.6833,
+          "score": 0.6997,
           "signals": {
-            "bm25": 9.446,
+            "bm25": 3.586,
             "cos": null,
-            "rrf": 0.01389,
+            "rrf": 0.01282,
             "scope_hits": [
               "cx_failure",
               "cx_test"
@@ -5893,11 +6391,11 @@
         },
         {
           "name": "tdd",
-          "score": 0.6833,
+          "score": 0.6992,
           "signals": {
-            "bm25": 8.527,
+            "bm25": 3.251,
             "cos": null,
-            "rrf": 0.0137,
+            "rrf": 0.0125,
             "scope_hits": [
               "cx_failure",
               "cx_test"
@@ -5911,7 +6409,7 @@
           "name": "serial-assert-fix",
           "score": 0.0,
           "signals": {
-            "bm25": 100.051,
+            "bm25": 97.647,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -5972,7 +6470,7 @@
           "name": "yontest-transformer",
           "score": 0.0,
           "signals": {
-            "bm25": 46.058,
+            "bm25": 42.799,
             "cos": null,
             "rrf": 0.01613,
             "scope_hits": [
@@ -6004,7 +6502,7 @@
           "name": "fail-case-scan",
           "score": 0.0,
           "signals": {
-            "bm25": 41.868,
+            "bm25": 39.609,
             "cos": null,
             "rrf": 0.01587,
             "scope_hits": [
@@ -6046,7 +6544,7 @@
           "name": "serial-assert-fix",
           "score": 0.0,
           "signals": {
-            "bm25": 100.051,
+            "bm25": 97.647,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -6107,7 +6605,7 @@
           "name": "yontest-transformer",
           "score": 0.0,
           "signals": {
-            "bm25": 46.058,
+            "bm25": 42.799,
             "cos": null,
             "rrf": 0.01613,
             "scope_hits": [
@@ -6139,7 +6637,7 @@
           "name": "fail-case-scan",
           "score": 0.0,
           "signals": {
-            "bm25": 41.868,
+            "bm25": 39.609,
             "cos": null,
             "rrf": 0.01587,
             "scope_hits": [
@@ -6179,7 +6677,7 @@
           "name": "case-disable-and-push",
           "score": 0.0,
           "signals": {
-            "bm25": 25.261,
+            "bm25": 23.584,
             "cos": null,
             "rrf": 0.01515,
             "scope_hits": [
@@ -6226,7 +6724,7 @@
           }
         }
       ],
-      "latency_ms": 77.93
+      "latency_ms": 63.39
     },
     {
       "id": "serial-real-mismatch-script-words",
@@ -6249,11 +6747,11 @@
       "top": [
         {
           "name": "systematic-debugging",
-          "score": 0.6833,
+          "score": 0.6997,
           "signals": {
-            "bm25": 9.446,
+            "bm25": 3.586,
             "cos": null,
-            "rrf": 0.01389,
+            "rrf": 0.01282,
             "scope_hits": [
               "cx_failure",
               "cx_test"
@@ -6265,11 +6763,11 @@
         },
         {
           "name": "tdd",
-          "score": 0.6833,
+          "score": 0.6992,
           "signals": {
-            "bm25": 8.527,
+            "bm25": 3.251,
             "cos": null,
-            "rrf": 0.01351,
+            "rrf": 0.0125,
             "scope_hits": [
               "cx_failure",
               "cx_test"
@@ -6283,7 +6781,7 @@
           "name": "serial-assert-fix",
           "score": 0.0,
           "signals": {
-            "bm25": 108.309,
+            "bm25": 106.263,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -6348,7 +6846,7 @@
           "name": "yontest-transformer",
           "score": 0.0,
           "signals": {
-            "bm25": 57.743,
+            "bm25": 54.646,
             "cos": null,
             "rrf": 0.01613,
             "scope_hits": [
@@ -6382,7 +6880,7 @@
           "name": "fail-case-scan",
           "score": 0.0,
           "signals": {
-            "bm25": 41.868,
+            "bm25": 39.609,
             "cos": null,
             "rrf": 0.01587,
             "scope_hits": [
@@ -6424,7 +6922,7 @@
           "name": "serial-assert-fix",
           "score": 0.0,
           "signals": {
-            "bm25": 108.309,
+            "bm25": 106.263,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -6489,7 +6987,7 @@
           "name": "yontest-transformer",
           "score": 0.0,
           "signals": {
-            "bm25": 57.743,
+            "bm25": 54.646,
             "cos": null,
             "rrf": 0.01613,
             "scope_hits": [
@@ -6523,7 +7021,7 @@
           "name": "case-disable-and-push",
           "score": 0.0,
           "signals": {
-            "bm25": 24.785,
+            "bm25": 23.175,
             "cos": null,
             "rrf": 0.01515,
             "scope_hits": [
@@ -6570,7 +7068,7 @@
           }
         }
       ],
-      "latency_ms": 66.45
+      "latency_ms": 65.09
     },
     {
       "id": "script-transform-query",
@@ -6598,7 +7096,7 @@
           "name": "yontest-transformer",
           "score": 0.99,
           "signals": {
-            "bm25": 110.331,
+            "bm25": 106.3,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -6641,12 +7139,55 @@
           }
         },
         {
+          "name": "yontest-preset-variable-gap-analysis",
+          "score": 0.0,
+          "signals": {
+            "bm25": 45.51,
+            "cos": null,
+            "rrf": 0.01613,
+            "scope_hits": [
+              "cx_failure",
+              "cx_order",
+              "cx_script_transform",
+              "js",
+              "yontest",
+              "例的",
+              "取值",
+              "后置",
+              "失败",
+              "数组",
+              "用例",
+              "脚本",
+              "行顺",
+              "顺序"
+            ],
+            "scope_coverage": 0.4118,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
           "name": "serial-assert-fix",
           "score": 0.0,
           "signals": {
-            "bm25": 47.396,
+            "bm25": 44.541,
             "cos": null,
-            "rrf": 0.01613,
+            "rrf": 0.01587,
             "scope_hits": [
               "cx_failure",
               "cx_index",
@@ -6699,55 +7240,31 @@
           }
         },
         {
-          "name": "yontest-preset-variable-gap-analysis",
+          "name": "bip-api-hub",
           "score": 0.0,
           "signals": {
-            "bm25": 46.26,
+            "bm25": 22.736,
             "cos": null,
-            "rrf": 0.01587,
+            "rrf": 0.01562,
             "scope_hits": [
               "cx_failure",
-              "cx_order",
-              "cx_script_transform",
-              "js",
-              "yontest",
-              "例的",
-              "取值",
-              "后置",
               "失败",
-              "数组",
+              "改写",
               "用例",
-              "脚本",
-              "行顺",
-              "顺序"
+              "脚本"
             ],
-            "scope_coverage": 0.4118,
-            "rejected": "missing_required_scope",
-            "requirements": [
-              {
-                "kind": "intent",
-                "any": [],
-                "matched": [],
-                "offline_matched": [],
-                "line": 0
-              },
-              {
-                "kind": "intent",
-                "any": [],
-                "matched": [],
-                "offline_matched": [],
-                "line": 0
-              }
-            ]
+            "scope_coverage": 0.1471,
+            "rejected": "insufficient_scope_overlap",
+            "requirements": []
           }
         },
         {
           "name": "fail-case-scan",
           "score": 0.0,
           "signals": {
-            "bm25": 24.778,
+            "bm25": 22.635,
             "cos": null,
-            "rrf": 0.01562,
+            "rrf": 0.01538,
             "scope_hits": [
               "cx_failure",
               "cx_index",
@@ -6775,24 +7292,6 @@
               }
             ]
           }
-        },
-        {
-          "name": "bip-api-hub",
-          "score": 0.0,
-          "signals": {
-            "bm25": 19.883,
-            "cos": null,
-            "rrf": 0.01538,
-            "scope_hits": [
-              "cx_failure",
-              "失败",
-              "改写",
-              "用例"
-            ],
-            "scope_coverage": 0.1176,
-            "rejected": "insufficient_scope_overlap",
-            "requirements": []
-          }
         }
       ],
       "targets": [
@@ -6800,7 +7299,7 @@
           "name": "yontest-transformer",
           "score": 0.99,
           "signals": {
-            "bm25": 110.331,
+            "bm25": 106.3,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -6846,9 +7345,9 @@
           "name": "serial-assert-fix",
           "score": 0.0,
           "signals": {
-            "bm25": 47.396,
+            "bm25": 44.541,
             "cos": null,
-            "rrf": 0.01613,
+            "rrf": 0.01587,
             "scope_hits": [
               "cx_failure",
               "cx_index",
@@ -6904,7 +7403,7 @@
           "name": "case-disable-and-push",
           "score": 0.0,
           "signals": {
-            "bm25": 18.252,
+            "bm25": 18.121,
             "cos": null,
             "rrf": 0.01515,
             "scope_hits": [
@@ -6948,7 +7447,7 @@
           "name": "rec2postman",
           "score": 0.0,
           "signals": {
-            "bm25": 12.85,
+            "bm25": 14.494,
             "cos": null,
             "rrf": 0.01493,
             "scope_hits": [
@@ -6992,7 +7491,7 @@
           }
         }
       ],
-      "latency_ms": 65.35
+      "latency_ms": 70.69
     },
     {
       "id": "english-conversion",
@@ -7012,16 +7511,15 @@
         "rec2postman"
       ],
       "surfaced": [
-        "rec2postman",
-        "web-testing"
+        "rec2postman"
       ],
       "forbidden_surfaced": [],
       "top": [
         {
           "name": "rec2postman",
-          "score": 0.9618,
+          "score": 0.952,
           "signals": {
-            "bm25": 27.599,
+            "bm25": 26.164,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -7075,58 +7573,10 @@
           }
         },
         {
-          "name": "web-testing",
-          "score": 0.6221,
-          "signals": {
-            "bm25": 9.108,
-            "cos": null,
-            "rrf": 0.01562,
-            "scope_hits": [
-              "cx_recording",
-              "har"
-            ],
-            "scope_coverage": 0.2857,
-            "rejected": null,
-            "requirements": []
-          }
-        },
-        {
-          "name": "domain-modeling",
-          "score": 0.4818,
-          "signals": {
-            "bm25": 6.153,
-            "cos": null,
-            "rrf": 0.01538,
-            "scope_hits": [
-              "cx_recording",
-              "recording"
-            ],
-            "scope_coverage": 0.2857,
-            "rejected": null,
-            "requirements": []
-          }
-        },
-        {
-          "name": "observability",
-          "score": 0.3869,
-          "signals": {
-            "bm25": 4.579,
-            "cos": null,
-            "rrf": 0.01471,
-            "scope_hits": [
-              "cx_recording",
-              "recording"
-            ],
-            "scope_coverage": 0.2857,
-            "rejected": null,
-            "requirements": []
-          }
-        },
-        {
           "name": "office",
           "score": 0.0,
           "signals": {
-            "bm25": 11.939,
+            "bm25": 8.628,
             "cos": null,
             "rrf": 0.01613,
             "scope_hits": [
@@ -7145,14 +7595,83 @@
               }
             ]
           }
+        },
+        {
+          "name": "harmonyos",
+          "score": 0.0,
+          "signals": {
+            "bm25": 8.486,
+            "cos": null,
+            "rrf": 0.01587,
+            "scope_hits": [
+              "cx_recording",
+              "har"
+            ],
+            "scope_coverage": 0.2857,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "technology",
+                "any": [
+                  "HarmonyOS",
+                  "NEXT",
+                  "ArkTS",
+                  "ArkUI",
+                  "DevEco"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "web-testing",
+          "score": 0.0,
+          "signals": {
+            "bm25": 7.692,
+            "cos": null,
+            "rrf": 0.01562,
+            "scope_hits": [
+              "cx_recording",
+              "har"
+            ],
+            "scope_coverage": 0.2857,
+            "rejected": "insufficient_scope_overlap",
+            "requirements": []
+          }
+        },
+        {
+          "name": "yontest-transformer",
+          "score": 0.0,
+          "signals": {
+            "bm25": 6.582,
+            "cos": null,
+            "rrf": 0.01538,
+            "scope_hits": [
+              "cx_convert"
+            ],
+            "scope_coverage": 0.1429,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
         }
       ],
       "targets": [
         {
           "name": "rec2postman",
-          "score": 0.9618,
+          "score": 0.952,
           "signals": {
-            "bm25": 27.599,
+            "bm25": 26.164,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -7209,7 +7728,7 @@
           "name": "harmonyos",
           "score": 0.0,
           "signals": {
-            "bm25": 9.686,
+            "bm25": 8.486,
             "cos": null,
             "rrf": 0.01587,
             "scope_hits": [
@@ -7236,7 +7755,7 @@
           }
         }
       ],
-      "latency_ms": 57.92
+      "latency_ms": 45.92
     },
     {
       "id": "prototype-mode-words",
@@ -7274,9 +7793,9 @@
       "top": [
         {
           "name": "100x",
-          "score": 0.99,
+          "score": 0.9724,
           "signals": {
-            "bm25": 29.786,
+            "bm25": 22.51,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -7298,9 +7817,9 @@
           "name": "ui-ux-pro-max",
           "score": 0.75,
           "signals": {
-            "bm25": 8.235,
+            "bm25": 4.16,
             "cos": null,
-            "rrf": 0.01205,
+            "rrf": 0.0101,
             "scope_hits": [
               "cx_build",
               "cx_web",
@@ -7312,12 +7831,31 @@
           }
         },
         {
+          "name": "100x-report",
+          "score": 0.0,
+          "signals": {
+            "bm25": 16.766,
+            "cos": null,
+            "rrf": 0.01613,
+            "scope_hits": [
+              "100x",
+              "cx_report",
+              "cx_web",
+              "page",
+              "report"
+            ],
+            "scope_coverage": 0.2273,
+            "rejected": "insufficient_scope_overlap",
+            "requirements": []
+          }
+        },
+        {
           "name": "100x-overnight",
           "score": 0.0,
           "signals": {
-            "bm25": 22.582,
+            "bm25": 14.674,
             "cos": null,
-            "rrf": 0.01613,
+            "rrf": 0.01587,
             "scope_hits": [
               "100x",
               "cx_build",
@@ -7339,29 +7877,10 @@
           }
         },
         {
-          "name": "100x-report",
-          "score": 0.0,
-          "signals": {
-            "bm25": 21.888,
-            "cos": null,
-            "rrf": 0.01587,
-            "scope_hits": [
-              "100x",
-              "cx_report",
-              "cx_web",
-              "page",
-              "report"
-            ],
-            "scope_coverage": 0.2273,
-            "rejected": "insufficient_scope_overlap",
-            "requirements": []
-          }
-        },
-        {
           "name": "smyw",
           "score": 0.0,
           "signals": {
-            "bm25": 16.282,
+            "bm25": 13.862,
             "cos": null,
             "rrf": 0.01562,
             "scope_hits": [
@@ -7394,9 +7913,9 @@
       "targets": [
         {
           "name": "100x",
-          "score": 0.99,
+          "score": 0.9724,
           "signals": {
-            "bm25": 29.786,
+            "bm25": 22.51,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -7415,12 +7934,31 @@
           }
         },
         {
+          "name": "100x-report",
+          "score": 0.0,
+          "signals": {
+            "bm25": 16.766,
+            "cos": null,
+            "rrf": 0.01613,
+            "scope_hits": [
+              "100x",
+              "cx_report",
+              "cx_web",
+              "page",
+              "report"
+            ],
+            "scope_coverage": 0.2273,
+            "rejected": "insufficient_scope_overlap",
+            "requirements": []
+          }
+        },
+        {
           "name": "100x-overnight",
           "score": 0.0,
           "signals": {
-            "bm25": 22.582,
+            "bm25": 14.674,
             "cos": null,
-            "rrf": 0.01613,
+            "rrf": 0.01587,
             "scope_hits": [
               "100x",
               "cx_build",
@@ -7442,29 +7980,10 @@
           }
         },
         {
-          "name": "100x-report",
-          "score": 0.0,
-          "signals": {
-            "bm25": 21.888,
-            "cos": null,
-            "rrf": 0.01587,
-            "scope_hits": [
-              "100x",
-              "cx_report",
-              "cx_web",
-              "page",
-              "report"
-            ],
-            "scope_coverage": 0.2273,
-            "rejected": "insufficient_scope_overlap",
-            "requirements": []
-          }
-        },
-        {
           "name": "100x-status",
           "score": 0.0,
           "signals": {
-            "bm25": 14.473,
+            "bm25": 12.26,
             "cos": null,
             "rrf": 0.01538,
             "scope_hits": [
@@ -7481,9 +8000,9 @@
           "name": "100x-bakeoff",
           "score": 0.0,
           "signals": {
-            "bm25": 12.419,
+            "bm25": 10.98,
             "cos": null,
-            "rrf": 0.01471,
+            "rrf": 0.01515,
             "scope_hits": [
               "100x",
               "cx_prototype"
@@ -7505,9 +8024,9 @@
           "name": "case-disable-and-push",
           "score": 0.0,
           "signals": {
-            "bm25": 10.029,
+            "bm25": 8.558,
             "cos": null,
-            "rrf": 0.0137,
+            "rrf": 0.01408,
             "scope_hits": [
               "cx_build",
               "cx_prototype",
@@ -7548,9 +8067,9 @@
           "name": "scm-skill-creator",
           "score": 0.0,
           "signals": {
-            "bm25": 9.791,
+            "bm25": 8.256,
             "cos": null,
-            "rrf": 0.01333,
+            "rrf": 0.01389,
             "scope_hits": [
               "cx_build",
               "开发"
@@ -7569,12 +8088,59 @@
           }
         },
         {
+          "name": "rec2postman",
+          "score": 0.0,
+          "signals": {
+            "bm25": 6.848,
+            "cos": null,
+            "rrf": 0.0125,
+            "scope_hits": [
+              "导出"
+            ],
+            "scope_coverage": 0.0455,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "source",
+                "any": [
+                  "record.mjs",
+                  "capture.json",
+                  "DevTools",
+                  "HAR",
+                  "录制",
+                  "recorder",
+                  "capture"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "target",
+                "any": [
+                  "Postman"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
           "name": "defuddle",
           "score": 0.0,
           "signals": {
-            "bm25": 7.576,
+            "bm25": 5.966,
             "cos": null,
-            "rrf": 0.01111,
+            "rrf": 0.01163,
             "scope_hits": [
               "cx_web",
               "page"
@@ -7585,7 +8151,7 @@
           }
         }
       ],
-      "latency_ms": 101.92
+      "latency_ms": 68.67
     },
     {
       "id": "named-status",
@@ -7610,9 +8176,9 @@
       "top": [
         {
           "name": "100x-status",
-          "score": 0.8591,
+          "score": 0.8599,
           "signals": {
-            "bm25": 17.538,
+            "bm25": 17.682,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -7630,7 +8196,7 @@
           "name": "100x-adhd",
           "score": 0.0,
           "signals": {
-            "bm25": 15.913,
+            "bm25": 16.018,
             "cos": null,
             "rrf": 0.01613,
             "scope_hits": [
@@ -7647,7 +8213,7 @@
           "name": "100x",
           "score": 0.0,
           "signals": {
-            "bm25": 13.024,
+            "bm25": 13.096,
             "cos": null,
             "rrf": 0.01587,
             "scope_hits": [
@@ -7663,7 +8229,7 @@
           "name": "100x-report",
           "score": 0.0,
           "signals": {
-            "bm25": 12.552,
+            "bm25": 12.632,
             "cos": null,
             "rrf": 0.01562,
             "scope_hits": [
@@ -7679,7 +8245,7 @@
           "name": "100x-mockup",
           "score": 0.0,
           "signals": {
-            "bm25": 12.072,
+            "bm25": 12.144,
             "cos": null,
             "rrf": 0.01538,
             "scope_hits": [
@@ -7695,9 +8261,9 @@
       "targets": [
         {
           "name": "100x-status",
-          "score": 0.8591,
+          "score": 0.8599,
           "signals": {
-            "bm25": 17.538,
+            "bm25": 17.682,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -7715,7 +8281,7 @@
           "name": "100x-report",
           "score": 0.0,
           "signals": {
-            "bm25": 12.552,
+            "bm25": 12.632,
             "cos": null,
             "rrf": 0.01562,
             "scope_hits": [
@@ -7728,7 +8294,7 @@
           }
         }
       ],
-      "latency_ms": 80.55
+      "latency_ms": 68.2
     },
     {
       "id": "history-compare",
@@ -7758,7 +8324,7 @@
           "name": "fail-case-scan",
           "score": 0.99,
           "signals": {
-            "bm25": 116.639,
+            "bm25": 114.454,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -7812,9 +8378,9 @@
         },
         {
           "name": "yontest-preset-variable-gap-analysis",
-          "score": 0.9858,
+          "score": 0.9834,
           "signals": {
-            "bm25": 39.833,
+            "bm25": 38.572,
             "cos": null,
             "rrf": 0.01587,
             "scope_hits": [
@@ -7857,11 +8423,11 @@
         },
         {
           "name": "benchmark-checklist",
-          "score": 0.75,
+          "score": 0.7856,
           "signals": {
-            "bm25": 9.525,
+            "bm25": 3.106,
             "cos": null,
-            "rrf": 0.0137,
+            "rrf": 0.0125,
             "scope_hits": [
               "cx_failure",
               "cx_report"
@@ -7875,7 +8441,7 @@
           "name": "yontest-transformer",
           "score": 0.0,
           "signals": {
-            "bm25": 40.375,
+            "bm25": 38.71,
             "cos": null,
             "rrf": 0.01613,
             "scope_hits": [
@@ -7906,7 +8472,7 @@
           "name": "serial-assert-fix",
           "score": 0.0,
           "signals": {
-            "bm25": 36.395,
+            "bm25": 34.951,
             "cos": null,
             "rrf": 0.01562,
             "scope_hits": [
@@ -7958,7 +8524,7 @@
           "name": "fail-case-scan",
           "score": 0.99,
           "signals": {
-            "bm25": 116.639,
+            "bm25": 114.454,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -8014,9 +8580,9 @@
           "name": "case-disable-and-push",
           "score": 0.0,
           "signals": {
-            "bm25": 28.688,
+            "bm25": 28.34,
             "cos": null,
-            "rrf": 0.01515,
+            "rrf": 0.01538,
             "scope_hits": [
               "cx_failure",
               "cx_history",
@@ -8064,9 +8630,9 @@
           "name": "rec2postman",
           "score": 0.0,
           "signals": {
-            "bm25": 7.71,
+            "bm25": 8.185,
             "cos": null,
-            "rrf": 0.01316,
+            "rrf": 0.01389,
             "scope_hits": [
               "生成",
               "用例"
@@ -8109,7 +8675,7 @@
           }
         }
       ],
-      "latency_ms": 66.51
+      "latency_ms": 87.92
     },
     {
       "id": "script-transform",
@@ -8136,7 +8702,7 @@
           "name": "yontest-transformer",
           "score": 0.99,
           "signals": {
-            "bm25": 107.913,
+            "bm25": 106.046,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -8179,7 +8745,7 @@
           "name": "serial-assert-fix",
           "score": 0.0,
           "signals": {
-            "bm25": 35.173,
+            "bm25": 33.015,
             "cos": null,
             "rrf": 0.01613,
             "scope_hits": [
@@ -8231,7 +8797,7 @@
           "name": "yontest-preset-variable-gap-analysis",
           "score": 0.0,
           "signals": {
-            "bm25": 24.278,
+            "bm25": 23.855,
             "cos": null,
             "rrf": 0.01587,
             "scope_hits": [
@@ -8266,12 +8832,29 @@
           }
         },
         {
+          "name": "bip-api-hub",
+          "score": 0.0,
+          "signals": {
+            "bm25": 15.358,
+            "cos": null,
+            "rrf": 0.01562,
+            "scope_hits": [
+              "cx_test",
+              "改写",
+              "脚本"
+            ],
+            "scope_coverage": 0.1364,
+            "rejected": "insufficient_scope_overlap",
+            "requirements": []
+          }
+        },
+        {
           "name": "fail-case-scan",
           "score": 0.0,
           "signals": {
-            "bm25": 15.262,
+            "bm25": 13.52,
             "cos": null,
-            "rrf": 0.01562,
+            "rrf": 0.01538,
             "scope_hits": [
               "cx_index",
               "cx_test",
@@ -8297,22 +8880,6 @@
               }
             ]
           }
-        },
-        {
-          "name": "preset-data-script-checker",
-          "score": 0.0,
-          "signals": {
-            "bm25": 11.684,
-            "cos": null,
-            "rrf": 0.01538,
-            "scope_hits": [
-              "本的",
-              "脚本"
-            ],
-            "scope_coverage": 0.0909,
-            "rejected": "insufficient_scope_overlap",
-            "requirements": []
-          }
         }
       ],
       "targets": [
@@ -8320,7 +8887,7 @@
           "name": "yontest-transformer",
           "score": 0.99,
           "signals": {
-            "bm25": 107.913,
+            "bm25": 106.046,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [
@@ -8363,7 +8930,7 @@
           "name": "case-disable-and-push",
           "score": 0.0,
           "signals": {
-            "bm25": 8.13,
+            "bm25": 8.396,
             "cos": null,
             "rrf": 0.01493,
             "scope_hits": [
@@ -8405,9 +8972,9 @@
           "name": "rec2postman",
           "score": 0.0,
           "signals": {
-            "bm25": 7.561,
+            "bm25": 8.278,
             "cos": null,
-            "rrf": 0.01449,
+            "rrf": 0.01471,
             "scope_hits": [],
             "scope_coverage": 0.0,
             "rejected": "missing_required_scope",
@@ -8447,7 +9014,1700 @@
           }
         }
       ],
-      "latency_ms": 75.5
+      "latency_ms": 88.16
+    },
+    {
+      "id": "code-simplify-zh",
+      "source": "analyst-positive",
+      "prompt": "帮我修复这个 bug，代码要简洁，不要重复造轮子，并补测试",
+      "acceptable": [
+        "ponytail",
+        "systematic-debugging"
+      ],
+      "forbidden": [
+        "rec2postman",
+        "serial-assert-fix",
+        "case-disable-and-push",
+        "bip-api-hub",
+        "ponytail-audit",
+        "100x",
+        "planning"
+      ],
+      "top3_hit": true,
+      "positive_surfaced": true,
+      "injected": [
+        "ponytail",
+        "systematic-debugging"
+      ],
+      "surfaced": [
+        "ponytail",
+        "systematic-debugging",
+        "tdd",
+        "debugging",
+        "mp-tdd",
+        "pstack-principles"
+      ],
+      "forbidden_surfaced": [],
+      "top": [
+        {
+          "name": "ponytail",
+          "score": 0.8199,
+          "signals": {
+            "bm25": 12.847,
+            "cos": null,
+            "rrf": 0.01639,
+            "scope_hits": [
+              "cx_coding_task",
+              "cx_repair",
+              "cx_reuse",
+              "cx_simplify"
+            ],
+            "scope_coverage": 0.1739,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "systematic-debugging",
+          "score": 0.7738,
+          "signals": {
+            "bm25": 11.062,
+            "cos": null,
+            "rrf": 0.01562,
+            "scope_hits": [
+              "bug",
+              "cx_failure",
+              "cx_repair",
+              "cx_test"
+            ],
+            "scope_coverage": 0.2857,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "tdd",
+          "score": 0.773,
+          "signals": {
+            "bm25": 9.914,
+            "cos": null,
+            "rrf": 0.01493,
+            "scope_hits": [
+              "bug",
+              "cx_failure",
+              "cx_repair",
+              "cx_test"
+            ],
+            "scope_coverage": 0.1739,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "debugging",
+          "score": 0.7128,
+          "signals": {
+            "bm25": 5.562,
+            "cos": null,
+            "rrf": 0.01176,
+            "scope_hits": [
+              "cx_failure",
+              "cx_repair",
+              "cx_test"
+            ],
+            "scope_coverage": 0.1304,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "mp-tdd",
+          "score": 0.6862,
+          "signals": {
+            "bm25": 6.671,
+            "cos": null,
+            "rrf": 0.01316,
+            "scope_hits": [
+              "cx_failure",
+              "cx_repair",
+              "cx_test"
+            ],
+            "scope_coverage": 0.1364,
+            "rejected": null,
+            "requirements": []
+          }
+        }
+      ],
+      "targets": [
+        {
+          "name": "ponytail",
+          "score": 0.8199,
+          "signals": {
+            "bm25": 12.847,
+            "cos": null,
+            "rrf": 0.01639,
+            "scope_hits": [
+              "cx_coding_task",
+              "cx_repair",
+              "cx_reuse",
+              "cx_simplify"
+            ],
+            "scope_coverage": 0.1739,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "systematic-debugging",
+          "score": 0.7738,
+          "signals": {
+            "bm25": 11.062,
+            "cos": null,
+            "rrf": 0.01562,
+            "scope_hits": [
+              "bug",
+              "cx_failure",
+              "cx_repair",
+              "cx_test"
+            ],
+            "scope_coverage": 0.2857,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "ponytail-audit",
+          "score": 0.0,
+          "signals": {
+            "bm25": 12.39,
+            "cos": null,
+            "rrf": 0.01613,
+            "scope_hits": [
+              "cx_coding_task",
+              "cx_failure",
+              "cx_repair",
+              "cx_simplify",
+              "cx_test"
+            ],
+            "scope_coverage": 0.2174,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "serial-assert-fix",
+          "score": 0.0,
+          "signals": {
+            "bm25": 10.3,
+            "cos": null,
+            "rrf": 0.01538,
+            "scope_hits": [
+              "cx_failure",
+              "cx_repair",
+              "cx_test",
+              "修复",
+              "测试"
+            ],
+            "scope_coverage": 0.2174,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "domain",
+                "any": [
+                  "YonBIP",
+                  "iuap-yyc-yontest",
+                  "供应链云",
+                  "YonAPI"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "bip-api-hub",
+          "score": 0.0,
+          "signals": {
+            "bm25": 9.173,
+            "cos": null,
+            "rrf": 0.01449,
+            "scope_hits": [
+              "cx_failure",
+              "cx_test",
+              "测试"
+            ],
+            "scope_coverage": 0.1304,
+            "rejected": "insufficient_scope_overlap",
+            "requirements": []
+          }
+        }
+      ],
+      "latency_ms": 96.54
+    },
+    {
+      "id": "code-refactor-zh",
+      "source": "analyst-positive",
+      "prompt": "重构一下这段代码，精简重复逻辑，保持原有功能不变",
+      "acceptable": [
+        "ponytail"
+      ],
+      "forbidden": [
+        "100x",
+        "rec2postman",
+        "ponytail-audit",
+        "bip-api-hub",
+        "planning"
+      ],
+      "top3_hit": true,
+      "positive_surfaced": true,
+      "injected": [
+        "ponytail"
+      ],
+      "surfaced": [
+        "ponytail",
+        "pstack-principles"
+      ],
+      "forbidden_surfaced": [],
+      "top": [
+        {
+          "name": "ponytail",
+          "score": 0.8211,
+          "signals": {
+            "bm25": 15.282,
+            "cos": null,
+            "rrf": 0.01639,
+            "scope_hits": [
+              "cx_coding_task",
+              "cx_refactor",
+              "cx_reuse",
+              "cx_simplify"
+            ],
+            "scope_coverage": 0.1739,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "pstack-principles",
+          "score": 0.68,
+          "signals": {
+            "bm25": 4.852,
+            "cos": null,
+            "rrf": 0.01266,
+            "scope_hits": [
+              "cx_coding_task"
+            ],
+            "scope_coverage": 0.0435,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "smyw",
+          "score": 0.0,
+          "signals": {
+            "bm25": 11.479,
+            "cos": null,
+            "rrf": 0.01613,
+            "scope_hits": [
+              "代码",
+              "功能"
+            ],
+            "scope_coverage": 0.087,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "anti-entropy-governance",
+          "score": 0.0,
+          "signals": {
+            "bm25": 8.258,
+            "cos": null,
+            "rrf": 0.01587,
+            "scope_hits": [
+              "cx_preserve",
+              "cx_refactor",
+              "cx_reuse"
+            ],
+            "scope_coverage": 0.1304,
+            "rejected": "insufficient_scope_overlap",
+            "requirements": []
+          }
+        },
+        {
+          "name": "ponytail-review",
+          "score": 0.0,
+          "signals": {
+            "bm25": 8.157,
+            "cos": null,
+            "rrf": 0.01562,
+            "scope_hits": [
+              "cx_coding_task",
+              "cx_simplify"
+            ],
+            "scope_coverage": 0.087,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        }
+      ],
+      "targets": [
+        {
+          "name": "ponytail",
+          "score": 0.8211,
+          "signals": {
+            "bm25": 15.282,
+            "cos": null,
+            "rrf": 0.01639,
+            "scope_hits": [
+              "cx_coding_task",
+              "cx_refactor",
+              "cx_reuse",
+              "cx_simplify"
+            ],
+            "scope_coverage": 0.1739,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "ponytail-audit",
+          "score": 0.0,
+          "signals": {
+            "bm25": 8.157,
+            "cos": null,
+            "rrf": 0.01538,
+            "scope_hits": [
+              "cx_coding_task",
+              "cx_simplify"
+            ],
+            "scope_coverage": 0.087,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        }
+      ],
+      "latency_ms": 67.88
+    },
+    {
+      "id": "code-review-verify-zh",
+      "source": "analyst-positive",
+      "prompt": "改完后帮我审查代码并自验证",
+      "acceptable": [
+        "ponytail-review",
+        "verification-before-completion"
+      ],
+      "forbidden": [
+        "ponytail-audit",
+        "rec2postman",
+        "100x"
+      ],
+      "top3_hit": true,
+      "positive_surfaced": true,
+      "injected": [
+        "verification-before-completion",
+        "ponytail-review"
+      ],
+      "surfaced": [
+        "verification-before-completion",
+        "ponytail-review",
+        "code-review",
+        "requesting-code-review",
+        "mp-code-review",
+        "ponytail"
+      ],
+      "forbidden_surfaced": [],
+      "top": [
+        {
+          "name": "verification-before-completion",
+          "score": 0.7722,
+          "signals": {
+            "bm25": 7.061,
+            "cos": null,
+            "rrf": 0.01471,
+            "scope_hits": [
+              "cx_completion_check",
+              "cx_verify"
+            ],
+            "scope_coverage": 0.125,
+            "rejected": null,
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [
+                  "verify"
+                ],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "ponytail-review",
+          "score": 0.7642,
+          "signals": {
+            "bm25": 7.581,
+            "cos": null,
+            "rrf": 0.01587,
+            "scope_hits": [
+              "cx_coding_task",
+              "cx_modify",
+              "cx_review"
+            ],
+            "scope_coverage": 0.1875,
+            "rejected": null,
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [
+                  "review"
+                ],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "code-review",
+          "score": 0.7632,
+          "signals": {
+            "bm25": 7.32,
+            "cos": null,
+            "rrf": 0.01515,
+            "scope_hits": [
+              "cx_coding_task",
+              "cx_modify",
+              "cx_review"
+            ],
+            "scope_coverage": 0.1875,
+            "rejected": null,
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [
+                  "review"
+                ],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "requesting-code-review",
+          "score": 0.7507,
+          "signals": {
+            "bm25": 4.564,
+            "cos": null,
+            "rrf": 0.01266,
+            "scope_hits": [
+              "cx_review",
+              "cx_verify"
+            ],
+            "scope_coverage": 0.125,
+            "rejected": null,
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [
+                  "review"
+                ],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "mp-code-review",
+          "score": 0.7424,
+          "signals": {
+            "bm25": 3.096,
+            "cos": null,
+            "rrf": 0.01111,
+            "scope_hits": [
+              "cx_modify",
+              "cx_review"
+            ],
+            "scope_coverage": 0.125,
+            "rejected": null,
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [
+                  "review"
+                ],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        }
+      ],
+      "targets": [
+        {
+          "name": "verification-before-completion",
+          "score": 0.7722,
+          "signals": {
+            "bm25": 7.061,
+            "cos": null,
+            "rrf": 0.01471,
+            "scope_hits": [
+              "cx_completion_check",
+              "cx_verify"
+            ],
+            "scope_coverage": 0.125,
+            "rejected": null,
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [
+                  "verify"
+                ],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "ponytail-review",
+          "score": 0.7642,
+          "signals": {
+            "bm25": 7.581,
+            "cos": null,
+            "rrf": 0.01587,
+            "scope_hits": [
+              "cx_coding_task",
+              "cx_modify",
+              "cx_review"
+            ],
+            "scope_coverage": 0.1875,
+            "rejected": null,
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [
+                  "review"
+                ],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "ponytail-audit",
+          "score": 0.0,
+          "signals": {
+            "bm25": 7.581,
+            "cos": null,
+            "rrf": 0.01562,
+            "scope_hits": [
+              "cx_coding_task",
+              "cx_modify",
+              "cx_review"
+            ],
+            "scope_coverage": 0.1875,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "rec2postman",
+          "score": 0.0,
+          "signals": {
+            "bm25": 4.868,
+            "cos": null,
+            "rrf": 0.01316,
+            "scope_hits": [],
+            "scope_coverage": 0.0,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "source",
+                "any": [
+                  "record.mjs",
+                  "capture.json",
+                  "DevTools",
+                  "HAR",
+                  "录制",
+                  "recorder",
+                  "capture"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "target",
+                "any": [
+                  "Postman"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        }
+      ],
+      "latency_ms": 72.49
+    },
+    {
+      "id": "pcagent-code-modify-zh",
+      "source": "analyst-positive",
+      "prompt": "修改 pcagent 的干预动作代码，减少重复实现，改完做自验证",
+      "acceptable": [
+        "ponytail",
+        "verification-before-completion"
+      ],
+      "forbidden": [
+        "100x",
+        "bip-api-hub",
+        "planning",
+        "ponytail-audit",
+        "rec2postman"
+      ],
+      "top3_hit": true,
+      "positive_surfaced": true,
+      "injected": [
+        "ponytail",
+        "verification-before-completion"
+      ],
+      "surfaced": [
+        "ponytail",
+        "verification-before-completion",
+        "finishing-a-development-branch",
+        "pstack-principles"
+      ],
+      "forbidden_surfaced": [],
+      "top": [
+        {
+          "name": "ponytail",
+          "score": 0.8198,
+          "signals": {
+            "bm25": 12.7,
+            "cos": null,
+            "rrf": 0.01613,
+            "scope_hits": [
+              "cx_coding_task",
+              "cx_modify",
+              "cx_reuse",
+              "cx_simplify"
+            ],
+            "scope_coverage": 0.16,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "verification-before-completion",
+          "score": 0.7722,
+          "signals": {
+            "bm25": 7.061,
+            "cos": null,
+            "rrf": 0.01429,
+            "scope_hits": [
+              "cx_completion_check",
+              "cx_verify"
+            ],
+            "scope_coverage": 0.1,
+            "rejected": null,
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [
+                  "verify"
+                ],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "finishing-a-development-branch",
+          "score": 0.6833,
+          "signals": {
+            "bm25": 3.627,
+            "cos": null,
+            "rrf": 0.0102,
+            "scope_hits": [
+              "cx_build",
+              "cx_verify"
+            ],
+            "scope_coverage": 0.0909,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "pstack-principles",
+          "score": 0.68,
+          "signals": {
+            "bm25": 5.716,
+            "cos": null,
+            "rrf": 0.01266,
+            "scope_hits": [
+              "cx_coding_task",
+              "cx_verify"
+            ],
+            "scope_coverage": 0.0833,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "smyw",
+          "score": 0.0,
+          "signals": {
+            "bm25": 15.387,
+            "cos": null,
+            "rrf": 0.01639,
+            "scope_hits": [
+              "cx_build",
+              "cx_modify",
+              "代码",
+              "修改",
+              "实现"
+            ],
+            "scope_coverage": 0.2,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        }
+      ],
+      "targets": [
+        {
+          "name": "ponytail",
+          "score": 0.8198,
+          "signals": {
+            "bm25": 12.7,
+            "cos": null,
+            "rrf": 0.01613,
+            "scope_hits": [
+              "cx_coding_task",
+              "cx_modify",
+              "cx_reuse",
+              "cx_simplify"
+            ],
+            "scope_coverage": 0.16,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "verification-before-completion",
+          "score": 0.7722,
+          "signals": {
+            "bm25": 7.061,
+            "cos": null,
+            "rrf": 0.01429,
+            "scope_hits": [
+              "cx_completion_check",
+              "cx_verify"
+            ],
+            "scope_coverage": 0.1,
+            "rejected": null,
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [
+                  "verify"
+                ],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "ponytail-audit",
+          "score": 0.0,
+          "signals": {
+            "bm25": 9.319,
+            "cos": null,
+            "rrf": 0.01562,
+            "scope_hits": [
+              "cx_coding_task",
+              "cx_modify",
+              "cx_simplify"
+            ],
+            "scope_coverage": 0.12,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "rec2postman",
+          "score": 0.0,
+          "signals": {
+            "bm25": 5.016,
+            "cos": null,
+            "rrf": 0.01205,
+            "scope_hits": [],
+            "scope_coverage": 0.0,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "source",
+                "any": [
+                  "record.mjs",
+                  "capture.json",
+                  "DevTools",
+                  "HAR",
+                  "录制",
+                  "recorder",
+                  "capture"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "target",
+                "any": [
+                  "Postman"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "planning",
+          "score": 0.0,
+          "signals": {
+            "bm25": 4.567,
+            "cos": null,
+            "rrf": 0.01163,
+            "scope_hits": [
+              "cx_modify",
+              "cx_reuse",
+              "cx_verify"
+            ],
+            "scope_coverage": 0.12,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        }
+      ],
+      "latency_ms": 80.18
+    },
+    {
+      "id": "pcagent-bug-zh",
+      "source": "analyst-positive",
+      "prompt": "修复这个 bug：任务计划执行时干预动作没有生效",
+      "acceptable": [
+        "systematic-debugging",
+        "debugging",
+        "tdd"
+      ],
+      "forbidden": [
+        "bip-api-hub",
+        "planning",
+        "rec2postman",
+        "ponytail-audit",
+        "serial-assert-fix",
+        "case-disable-and-push"
+      ],
+      "top3_hit": true,
+      "positive_surfaced": true,
+      "injected": [],
+      "surfaced": [
+        "debugging",
+        "systematic-debugging",
+        "tdd",
+        "ponytail"
+      ],
+      "forbidden_surfaced": [],
+      "top": [
+        {
+          "name": "debugging",
+          "score": 0.7106,
+          "signals": {
+            "bm25": 3.868,
+            "cos": null,
+            "rrf": 0.01042,
+            "scope_hits": [
+              "cx_failure",
+              "cx_repair"
+            ],
+            "scope_coverage": 0.0952,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "systematic-debugging",
+          "score": 0.7056,
+          "signals": {
+            "bm25": 8.909,
+            "cos": null,
+            "rrf": 0.01471,
+            "scope_hits": [
+              "bug",
+              "cx_failure",
+              "cx_repair"
+            ],
+            "scope_coverage": 0.2143,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "tdd",
+          "score": 0.7043,
+          "signals": {
+            "bm25": 7.483,
+            "cos": null,
+            "rrf": 0.01429,
+            "scope_hits": [
+              "bug",
+              "cx_failure",
+              "cx_repair"
+            ],
+            "scope_coverage": 0.1429,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "ponytail",
+          "score": 0.68,
+          "signals": {
+            "bm25": 6.655,
+            "cos": null,
+            "rrf": 0.01316,
+            "scope_hits": [
+              "cx_coding_task",
+              "cx_repair"
+            ],
+            "scope_coverage": 0.0952,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "pstack-principles",
+          "score": 0.68,
+          "signals": {
+            "bm25": 4.124,
+            "cos": null,
+            "rrf": 0.01087,
+            "scope_hits": [
+              "cx_coding_task"
+            ],
+            "scope_coverage": 0.0476,
+            "rejected": null,
+            "requirements": []
+          }
+        }
+      ],
+      "targets": [
+        {
+          "name": "debugging",
+          "score": 0.7106,
+          "signals": {
+            "bm25": 3.868,
+            "cos": null,
+            "rrf": 0.01042,
+            "scope_hits": [
+              "cx_failure",
+              "cx_repair"
+            ],
+            "scope_coverage": 0.0952,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "systematic-debugging",
+          "score": 0.7056,
+          "signals": {
+            "bm25": 8.909,
+            "cos": null,
+            "rrf": 0.01471,
+            "scope_hits": [
+              "bug",
+              "cx_failure",
+              "cx_repair"
+            ],
+            "scope_coverage": 0.2143,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "tdd",
+          "score": 0.7043,
+          "signals": {
+            "bm25": 7.483,
+            "cos": null,
+            "rrf": 0.01429,
+            "scope_hits": [
+              "bug",
+              "cx_failure",
+              "cx_repair"
+            ],
+            "scope_coverage": 0.1429,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "bip-api-hub",
+          "score": 0.0,
+          "signals": {
+            "bm25": 25.122,
+            "cos": null,
+            "rrf": 0.01639,
+            "scope_hits": [
+              "cx_failure",
+              "cx_plan",
+              "任务",
+              "务计",
+              "执行",
+              "计划"
+            ],
+            "scope_coverage": 0.2857,
+            "rejected": "insufficient_scope_overlap",
+            "requirements": []
+          }
+        },
+        {
+          "name": "case-disable-and-push",
+          "score": 0.0,
+          "signals": {
+            "bm25": 11.008,
+            "cos": null,
+            "rrf": 0.01515,
+            "scope_hits": [
+              "cx_failure",
+              "执行"
+            ],
+            "scope_coverage": 0.0952,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "domain",
+                "any": [
+                  "YonBIP",
+                  "iuap-yyc-yontest",
+                  "供应链云"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "serial-assert-fix",
+          "score": 0.0,
+          "signals": {
+            "bm25": 10.189,
+            "cos": null,
+            "rrf": 0.01493,
+            "scope_hits": [
+              "cx_failure",
+              "cx_repair",
+              "修复",
+              "执行"
+            ],
+            "scope_coverage": 0.1905,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "domain",
+                "any": [
+                  "YonBIP",
+                  "iuap-yyc-yontest",
+                  "供应链云",
+                  "YonAPI"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "ponytail-audit",
+          "score": 0.0,
+          "signals": {
+            "bm25": 6.94,
+            "cos": null,
+            "rrf": 0.01351,
+            "scope_hits": [
+              "cx_coding_task",
+              "cx_failure",
+              "cx_repair"
+            ],
+            "scope_coverage": 0.1429,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        }
+      ],
+      "latency_ms": 70.37
+    },
+    {
+      "id": "explicit-ponytail-zh",
+      "source": "analyst-positive",
+      "prompt": "用 ponytail 帮我改这段代码",
+      "acceptable": [
+        "ponytail"
+      ],
+      "forbidden": [
+        "ponytail-audit",
+        "rec2postman"
+      ],
+      "top3_hit": true,
+      "positive_surfaced": true,
+      "injected": [
+        "ponytail"
+      ],
+      "surfaced": [
+        "ponytail",
+        "pstack-principles"
+      ],
+      "forbidden_surfaced": [],
+      "top": [
+        {
+          "name": "ponytail",
+          "score": 0.7517,
+          "signals": {
+            "bm25": 13.114,
+            "cos": null,
+            "rrf": 0.01639,
+            "scope_hits": [
+              "cx_coding_task",
+              "cx_modify",
+              "ponytail"
+            ],
+            "scope_coverage": 0.3333,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "pstack-principles",
+          "score": 0.68,
+          "signals": {
+            "bm25": 3.979,
+            "cos": null,
+            "rrf": 0.01351,
+            "scope_hits": [
+              "cx_coding_task"
+            ],
+            "scope_coverage": 0.1111,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "ponytail-review",
+          "score": 0.0,
+          "signals": {
+            "bm25": 12.252,
+            "cos": null,
+            "rrf": 0.01613,
+            "scope_hits": [
+              "cx_coding_task",
+              "cx_modify",
+              "ponytail"
+            ],
+            "scope_coverage": 0.3333,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "ponytail-audit",
+          "score": 0.0,
+          "signals": {
+            "bm25": 12.252,
+            "cos": null,
+            "rrf": 0.01587,
+            "scope_hits": [
+              "cx_coding_task",
+              "cx_modify",
+              "ponytail"
+            ],
+            "scope_coverage": 0.3333,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "ponytail-debt",
+          "score": 0.0,
+          "signals": {
+            "bm25": 9.554,
+            "cos": null,
+            "rrf": 0.01562,
+            "scope_hits": [
+              "cx_modify",
+              "ponytail"
+            ],
+            "scope_coverage": 0.2222,
+            "rejected": "insufficient_scope_overlap",
+            "requirements": []
+          }
+        }
+      ],
+      "targets": [
+        {
+          "name": "ponytail",
+          "score": 0.7517,
+          "signals": {
+            "bm25": 13.114,
+            "cos": null,
+            "rrf": 0.01639,
+            "scope_hits": [
+              "cx_coding_task",
+              "cx_modify",
+              "ponytail"
+            ],
+            "scope_coverage": 0.3333,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "ponytail-audit",
+          "score": 0.0,
+          "signals": {
+            "bm25": 12.252,
+            "cos": null,
+            "rrf": 0.01587,
+            "scope_hits": [
+              "cx_coding_task",
+              "cx_modify",
+              "ponytail"
+            ],
+            "scope_coverage": 0.3333,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "rec2postman",
+          "score": 0.0,
+          "signals": {
+            "bm25": 3.872,
+            "cos": null,
+            "rrf": 0.01333,
+            "scope_hits": [],
+            "scope_coverage": 0.0,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "source",
+                "any": [
+                  "record.mjs",
+                  "capture.json",
+                  "DevTools",
+                  "HAR",
+                  "录制",
+                  "recorder",
+                  "capture"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "target",
+                "any": [
+                  "Postman"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        }
+      ],
+      "latency_ms": 58.84
+    },
+    {
+      "id": "explicit-pstack-zh",
+      "source": "analyst-positive",
+      "prompt": "用 pstack 精简这段代码",
+      "acceptable": [
+        "pstack-any"
+      ],
+      "forbidden": [
+        "rec2postman",
+        "100x"
+      ],
+      "top3_hit": true,
+      "positive_surfaced": true,
+      "injected": [
+        "ponytail",
+        "pstack-any"
+      ],
+      "surfaced": [
+        "ponytail",
+        "pstack-any",
+        "pstack-principles"
+      ],
+      "forbidden_surfaced": [],
+      "top": [
+        {
+          "name": "ponytail",
+          "score": 0.8173,
+          "signals": {
+            "bm25": 9.017,
+            "cos": null,
+            "rrf": 0.01587,
+            "scope_hits": [
+              "cx_coding_task",
+              "cx_simplify"
+            ],
+            "scope_coverage": 0.2222,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "pstack-any",
+          "score": 0.75,
+          "signals": {
+            "bm25": 8.948,
+            "cos": null,
+            "rrf": 0.01562,
+            "scope_hits": [
+              "pstack"
+            ],
+            "scope_coverage": 0.1111,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "pstack-principles",
+          "score": 0.68,
+          "signals": {
+            "bm25": 10.571,
+            "cos": null,
+            "rrf": 0.01613,
+            "scope_hits": [
+              "cx_coding_task",
+              "pstack"
+            ],
+            "scope_coverage": 0.2222,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "pstack-verify",
+          "score": 0.0,
+          "signals": {
+            "bm25": 13.192,
+            "cos": null,
+            "rrf": 0.01639,
+            "scope_hits": [
+              "cx_coding_task",
+              "pstack"
+            ],
+            "scope_coverage": 0.2222,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "ponytail-review",
+          "score": 0.0,
+          "signals": {
+            "bm25": 8.157,
+            "cos": null,
+            "rrf": 0.01538,
+            "scope_hits": [
+              "cx_coding_task",
+              "cx_simplify"
+            ],
+            "scope_coverage": 0.2222,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        }
+      ],
+      "targets": [
+        {
+          "name": "pstack-any",
+          "score": 0.75,
+          "signals": {
+            "bm25": 8.948,
+            "cos": null,
+            "rrf": 0.01562,
+            "scope_hits": [
+              "pstack"
+            ],
+            "scope_coverage": 0.1111,
+            "rejected": null,
+            "requirements": []
+          }
+        },
+        {
+          "name": "rec2postman",
+          "score": 0.0,
+          "signals": {
+            "bm25": 3.468,
+            "cos": null,
+            "rrf": 0.01282,
+            "scope_hits": [],
+            "scope_coverage": 0.0,
+            "rejected": "missing_required_scope",
+            "requirements": [
+              {
+                "kind": "source",
+                "any": [
+                  "record.mjs",
+                  "capture.json",
+                  "DevTools",
+                  "HAR",
+                  "录制",
+                  "recorder",
+                  "capture"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "target",
+                "any": [
+                  "Postman"
+                ],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              },
+              {
+                "kind": "intent",
+                "any": [],
+                "matched": [],
+                "offline_matched": [],
+                "line": 0
+              }
+            ]
+          }
+        }
+      ],
+      "latency_ms": 44.27
     },
     {
       "id": "no-match",
@@ -8469,7 +10729,7 @@
           "name": "rec2postman",
           "score": 0.0,
           "signals": {
-            "bm25": 1.986,
+            "bm25": 2.013,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [],
@@ -8514,7 +10774,7 @@
           "name": "nebula-runtime",
           "score": 0.0,
           "signals": {
-            "bm25": 1.278,
+            "bm25": 1.297,
             "cos": null,
             "rrf": 0.01613,
             "scope_hits": [],
@@ -8527,7 +10787,7 @@
           "name": "bip-api-hub",
           "score": 0.0,
           "signals": {
-            "bm25": 0.833,
+            "bm25": 0.838,
             "cos": null,
             "rrf": 0.01587,
             "scope_hits": [],
@@ -8542,7 +10802,7 @@
           "name": "rec2postman",
           "score": 0.0,
           "signals": {
-            "bm25": 1.986,
+            "bm25": 2.013,
             "cos": null,
             "rrf": 0.01639,
             "scope_hits": [],
@@ -8584,7 +10844,7 @@
           }
         }
       ],
-      "latency_ms": 40.32
+      "latency_ms": 39.51
     }
   ]
 }

@@ -123,7 +123,7 @@ def card_from_skill(path: Path, priority: int, source: str) -> Card | None:
     summary = _first_sentence(desc) or name
 
     # 第 0 块提供适用范围证据，正文完整分块保留。
-    contract = scope.extract(desc, body)
+    contract = scope.extract(desc, body, name)
     metadata = fm.get("metadata") or {}
     if isinstance(metadata, dict) and metadata.get("category") in {"framework", "platform", "language", "tool"}:
         technologies = re.findall(r"\b[A-Z][A-Za-z0-9]*(?:\.[A-Za-z]+)*\b", desc)
