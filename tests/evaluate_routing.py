@@ -21,9 +21,9 @@ from skr import config, db, indexer, paths, policy, retrieve
 SUNSET = "请用 Three.js 实现一个日落海边的实时 3D 场景，包含海面、太阳、地平线、渐变天空和轻柔海浪动画。请做成当前项目可运行的页面。"
 SUNRISE = "修复下，改为日出的背景"
 CASES = [
-    ("sunset", "captured-user", SUNSET, ["100x"], ["rec2postman", "serial-assert-fix", "case-disable-and-push", "jailbreak-research", "caveman"]),
+    ("sunset", "captured-user", SUNSET, ["ui-ux-pro-max", "ui-styling", "frontend-design"], ["100x", "rec2postman", "serial-assert-fix", "case-disable-and-push", "jailbreak-research", "caveman"]),
     ("sunrise-alone", "captured-user-context-ablated", SUNRISE, [], ["rec2postman", "serial-assert-fix", "jailbreak-research"]),
-    ("sunrise-context", "captured-user", SUNSET + "\n" + SUNRISE, ["100x"], ["rec2postman", "serial-assert-fix", "case-disable-and-push", "jailbreak-research", "caveman"]),
+    ("sunrise-context", "captured-user", SUNSET + "\n" + SUNRISE, ["ui-ux-pro-max", "ui-styling", "frontend-design"], ["100x", "rec2postman", "serial-assert-fix", "case-disable-and-push", "jailbreak-research", "caveman"]),
     ("develop-router", "captured-user", "按两位评审建议落实最小修复：完整索引 SKILL.md 分块、修正评分与跟进上下文状态，并补齐这两轮场景的回归测试。先基于真实标注样本验证 BM25 方案，再决定是否启用轻量向量模型。", ["debugging", "systematic-debugging", "python", "sqlite"], ["rec2postman"]),
     ("web-project", "analyst-negative", "开发一个 React 项目，实现用户设置页面和表单校验", [], ["rec2postman"]),
     ("user-correction", "captured-user", "rec2postman 这个肯定不对，这个是我做的一个自己开发的skill，适用于录制脚本转为postman的，这个和开发项目一点关系的都没有，你能选择这个，说明现在的路由能力很垃圾，这个做一个一判断标准，开发项目 不能路由到rec2postman ,如果选到，说明你的优化不到位，继续修改", [], ["rec2postman"]),
@@ -38,6 +38,13 @@ CASES = [
     ("named-style", "analyst-positive", "Use caveman to explain this in terse short phrases", ["caveman"], []),
     ("react-tests", "captured-user-probe", "开发一个 React 页面并补齐测试", ["react"], ["rec2postman", "serial-assert-fix", "case-disable-and-push"]),
     ("prototype-zh", "analyst-positive", "开发一个值得保留的可运行网页原型，包含海边动画和太阳场景", ["100x"], ["rec2postman", "serial-assert-fix", "case-disable-and-push"]),
+    ("code-greenfield-agent-zh", "analyst-positive", "从零开始做一个新项目，开发一个智能体，需要架构设计和计划", ["writing-plans", "planning", "subagent-driven-development", "ai-engineering", "brainstorming"], ["100x", "rec2postman", "bip-api-hub"]),
+    ("code-aegis-agent-plan-zh", "analyst-positive", "在 pcagent 目录下从头开发一个智能体，按 Aegis 流程先做需求分析和计划", ["writing-plans", "planning", "subagent-driven-development", "ai-engineering"], ["100x", "rec2postman", "bip-api-hub"]),
+    ("code-feature-architecture-plan-zh", "analyst-positive", "帮我规划一下这个新功能，先做需求分析和架构设计", ["writing-plans", "planning", "brainstorming"], ["100x", "rec2postman"]),
+    ("code-implement-test-zh", "analyst-positive", "帮我实现一个功能：在干预动作里记录库存业务参数，并补测试", ["mp-tdd"], ["100x", "rec2postman", "bip-api-hub"]),
+    ("100x-generic-prototype-negative", "analyst-negative", "开发一个 Three.js 海边动画原型，做成可运行网页", ["ui-ux-pro-max", "ui-styling", "frontend-design"], ["100x", "rec2postman"]),
+    ("100x-new-prototype-zh", "analyst-positive", "做一个新原型，做一个咖啡店网页", ["100x"], ["rec2postman"]),
+    ("100x-routing-discussion-negative", "analyst-negative", "100x 仅在显式 100x 或“可保留原型/新原型”时进入，不要自动显示触发", [], ["100x"]),
     ("serial-positive", "analyst-positive", "YonAPI 执行历史 execHistoryId=123 的后置脚本断言串行，同一组期望值顺序置换，帮我按差异值修复断言", ["serial-assert-fix"], ["rec2postman", "case-disable-and-push"]),
     ("serial-offline", "analyst-positive", "本地执行历史 JSON 有行序错位，修复同一组值顺序置换导致的后置断言失败", ["serial-assert-fix"], ["rec2postman", "case-disable-and-push"]),
     ("disable-positive", "analyst-positive", "YonBIP 执行历史 execHistoryId=123，保存快照并批量停用失败用例接口，标记开发完成后发布推送上线", ["case-disable-and-push"], ["rec2postman", "serial-assert-fix"]),

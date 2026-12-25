@@ -187,9 +187,9 @@ def search(
         scope_coverage = overlap / max(1, min(len(query_terms), len(scope)))
         coverage[cid] = round(scope_coverage, 4)
         name = cid.split(":")[-1]
-        explicit = scopeutil.contains(prompt, name)
+        explicit = scopeutil.invoked(prompt, name)
         if not explicit and name.endswith("-any"):
-            explicit = scopeutil.contains(prompt, name[:-4])
+            explicit = scopeutil.invoked(prompt, name[:-4])
         specific_terms = sorted(scope, key=lambda t: (frequency[t], t))[:max(1, len(scope) // 2)]
         specific_hit = bool(set(scope_hits[cid]) & set(specific_terms))
         primary = set(contract.get("primary", []))
@@ -198,7 +198,8 @@ def search(
         reason, checks[cid] = scopeutil.check(contract, prompt, query_concepts, literal_terms)
         requirement_hit = any(item["matched"] or item["offline_matched"] for item in checks[cid])
         requirement_count = sum(1 for item in checks[cid] if item["matched"] or item["offline_matched"])
-        concept_match = len(matched_primary) >= 2 and len(matched_primary) / max(1, len(primary)) >= 0.5 and bool(
+        concept_ratio = len(matched_primary) / max(1, len(primary))
+        concept_match = len(matched_primary) >= 2 and concept_ratio >= 0.4 and bool(
             distinctive or requirement_hit or len(primary) >= 3
         )
         # 单一交付物需有制作动作与另一项交付证据，不能仅凭泛化动词触发。
@@ -214,7 +215,9 @@ def search(
         )
         if query_concepts and not matched_primary and not requirement_hit:
             literal_match = False
-        scope_ok = explicit or concept_match or broad_gate or literal_match
+        scope_ok = explicit or concept_match or broad_gate or literal_match or (
+            requirement_hit and bool(matched_primary)
+        )
         scope_ok = scope_ok and reason is None
         if commanded and cid not in commanded:
             scope_ok = False

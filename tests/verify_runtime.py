@@ -28,12 +28,20 @@ def main():
     assert config.detect_tier(cfg) == "lean", "Runtime verification expects lean mode"
     wrapper = paths.bin_dir() / ("skr-hook-claude.cmd" if paths.IS_WIN else "skr-hook-claude")
     sid = "routing-regression-" + uuid.uuid4().hex
+    proto_sid = sid + "-proto"
     correction = next(case[2] for case in CASES if case[0] == "user-correction")
     prompts = [
         ("sunset", sid, SUNSET),
         ("sunrise", sid, SUNRISE),
         ("sunrise-isolated", sid + "-isolated", SUNRISE),
         ("development", sid + "-dev", "开发一个 React 页面并补齐测试"),
+        ("prototype-keep", proto_sid, "开发一个值得保留的可运行网页原型，包含海边动画和太阳场景"),
+        ("prototype-followup", proto_sid, SUNRISE),
+        ("prototype-plain", sid + "-plain", "开发一个 Three.js 海边动画原型，做成可运行网页"),
+        ("100x-explicit", sid + "-explicit", "100x 帮我做一个咖啡店网页原型"),
+        ("100x-new-prototype", sid + "-new-proto", "做一个新原型，做一个咖啡店网页"),
+        ("100x-routing-discussion", sid + "-meta", "100x 仅在显式 100x 或“可保留原型/新原型”时进入，不要自动显示触发"),
+        ("greenfield-zh", sid + "-greenfield", "从零开始做一个新项目，开发一个智能体，需要架构设计和计划"),
         ("assertion", sid + "-assert", next(c[2] for c in CASES if c[0] == "reviewer-assert")),
         ("correction", sid + "-feedback", correction),
         ("capture", sid + "-capture", "把浏览器录制 capture.json 转成 Postman collection，导入 YonAPI"),
@@ -56,8 +64,13 @@ def main():
         if name == "serial-mismatch":
             assert "yontest-transformer" not in context, context
             assert "serial-assert-fix" not in context, context
-        if name == "sunset":
-            assert "100x" in context, context
+        if name in {"sunset", "sunrise", "prototype-plain", "100x-routing-discussion"}:
+            assert "100x" not in context, (name, context)
+        if name in {"prototype-keep", "100x-explicit", "100x-new-prototype"}:
+            assert "100x" in context, (name, context)
+        if name == "greenfield-zh":
+            assert "writing-plans" in context and "planning" in context, context
+        if name == "prototype-keep":
             # 回放已读取技能的宿主事件，验证 pending -> active 的真实持久化路径。
             check_conn = db.connect()
             try:
@@ -65,7 +78,7 @@ def main():
             finally:
                 check_conn.close()
             loaded = subprocess.run([str(wrapper), "post-tool"], input=json.dumps({
-                "session_id": sid, "tool_name": "Read", "tool_input": {"file_path": spec["path"]}
+                "session_id": proto_sid, "tool_name": "Read", "tool_input": {"file_path": spec["path"]}
             }), capture_output=True, encoding="utf-8", timeout=20)
             assert loaded.returncode == 0 and json.loads(loaded.stdout) == {}, loaded.stderr
         turns.append({"name": name, "sid": case_sid, "prompt": prompt, "output": output,
@@ -75,13 +88,17 @@ def main():
     try:
         state = session.load(conn, sid)
         assert state["turn"] == 2 and state["context_mode"] == "followup", state
-        assert state["active"].get("skill:100x", {}).get("used", 0) > 0, state
+        proto_state = session.load(conn, proto_sid)
+        assert proto_state["turn"] == 2 and proto_state["context_mode"] == "followup", proto_state
+        assert proto_state["active"].get("skill:100x", {}).get("used", 0) > 0, proto_state
         assert session.load(conn, sid + "-isolated")["active"] == {}
         decisions = [dict(row) for row in conn.execute(
             "SELECT sid,tier,scores,latency_ms FROM decision WHERE sid LIKE ? ORDER BY id", (sid + "%",)
         )]
         assert len(decisions) == len(prompts), "Wrapper requests must reach the persisted decision path"
-        expected = {"sunset": "skill:100x", "sunrise": "skill:100x", "development": "skill:react",
+        expected = {"prototype-keep": "skill:100x", "prototype-followup": "skill:100x",
+                    "100x-explicit": "skill:100x", "100x-new-prototype": "skill:100x",
+                    "development": "skill:react",
                     "capture": "skill:rec2postman", "serial": "skill:serial-assert-fix", "disable": "skill:case-disable-and-push"}
         domain = {"skill:rec2postman", "skill:serial-assert-fix", "skill:case-disable-and-push", "skill:yontest-transformer"}
         for turn, row in zip(turns, decisions):
@@ -89,9 +106,13 @@ def main():
             shown = set(scores["inject"] + scores["hint"] + scores["sticky"])
             if turn["name"] in expected:
                 assert expected[turn["name"]] in shown, (turn["name"], scores)
+            if turn["name"] in {"sunset", "sunrise", "prototype-plain", "100x-routing-discussion"}:
+                assert "skill:100x" not in shown, (turn["name"], scores)
+            if turn["name"] == "greenfield-zh":
+                assert {"skill:writing-plans", "skill:planning"} <= shown, scores
             if turn["name"] not in {"capture", "serial", "disable"}:
                 assert not domain & shown, (turn["name"], scores)
-            if turn["name"] == "sunrise":
+            if turn["name"] == "prototype-followup":
                 assert "skill:100x" in scores["sticky"], scores
         resources = {}
         try:

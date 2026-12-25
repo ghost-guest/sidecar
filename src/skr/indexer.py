@@ -87,7 +87,7 @@ def build(
 
     fp_skills, files = skill_fingerprint(roots)
     fp_mcp = mcp_fingerprint(mcp_paths)
-    index_version = "scope-contract-v8"
+    index_version = "scope-contract-v9"
     rebuild_chunks = force or db.meta_get(conn, "index_version") != index_version
     fp = textutil.sha1(index_version + "|" + fp_skills + "|" + fp_mcp + f"|mcp={int(bool(with_mcp))}")
 

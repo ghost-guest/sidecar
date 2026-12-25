@@ -443,7 +443,9 @@ class TempHome(unittest.TestCase):
         )
         indexer.build(self.conn, self.cfg, force=True)
         R = router.Router(self.cfg, self.conn)
-        prompt = "开发一个 Three.js 海边动画原型，做成可运行网页"
+        prompt = "开发一个值得保留的 Three.js 海边动画原型，做成可运行网页"
+        plain = R.route("开发一个 Three.js 海边动画原型，做成可运行网页", sid="plain-prototype")
+        self.assertNotIn("saffron", [c["name"] for c in plain["inject"] + plain["hint"]])
         first = R.route(prompt, sid="renamed-prototype")
         self.assertIn("saffron", [c["name"] for c in first["inject"] + first["hint"]])
         self.assertEqual(session.load(self.conn, "renamed-prototype")["task_anchor"], prompt)
@@ -531,6 +533,37 @@ class TempHome(unittest.TestCase):
         self.assertFalse(scope.extract("Brand voice and visual identity.", "")["creates_deliverable"])
         self.assertFalse(scope.extract("Design guidelines for prototypes.", "")["creates_deliverable"])
         self.assertFalse(scope.extract("Repair existing prototypes.", "")["creates_deliverable"])
+
+    def test_chinese_development_concepts(self):
+        from skr import scope
+        found = scope.concepts("开发一个智能体，实现功能，修复 bug，补测试，做计划和需求分析及架构设计")
+        self.assertTrue({"build", "agent", "repair", "test", "plan", "requirements", "architecture"} <= found)
+        self.assertTrue(scope.invoked("100x 帮我做一个咖啡店网页原型", "100x"))
+        self.assertTrue(scope.invoked("用100x做原型", "100x"))
+        self.assertFalse(scope.invoked("Use /100x-status to check this run", "100x"))
+        self.assertTrue(scope.invoked("Use /100x-status to check this run", "100x-status"))
+
+    def test_prototype_keep_scope_gate(self):
+        from skr import scope
+        contract = scope.extract(
+            "Use when the owner types 100x, with or without a brief, or asks for a prototype worth keeping. "
+            "Runs one thread from brief to a finished prototype.",
+            "",
+            "100x",
+        )
+        self.assertIn("prototype_keep", contract["primary"])
+        self.assertIn(("intent", "prototype_keep"), [(r["kind"], r.get("concept")) for r in contract["requirements"]])
+        self.assertEqual(scope.check(contract, "开发一个 Three.js 海边动画原型，做成可运行网页")[0], "missing_required_scope")
+        for prompt in (
+            "开发一个值得保留的可运行网页原型，包含海边动画和太阳场景",
+            "做一个新原型，做一个咖啡店网页",
+            "100x 帮我做一个咖啡店网页原型",
+        ):
+            self.assertIsNone(scope.check(contract, prompt)[0], prompt)
+        self.assertEqual(
+            scope.check(contract, "100x 仅在显式 100x 或可保留原型/新原型时进入，不要自动显示触发")[0],
+            "routing_feedback",
+        )
 
     def test_scope_coding_intent_and_name_requirements(self):
         from skr import scope

@@ -1,5 +1,5 @@
 """[INPUT]: 依赖完整 SKILL.md 的 frontmatter、正文及 textutil 分词。
-[OUTPUT]: 提供带行号的范围契约、入口意图、必要条件及中英概念词。
+[OUTPUT]: 提供带行号的范围契约、入口意图、必要条件、中英概念词与显式技能名边界识别。
 [POS]: 扫描阶段的范围提取层，检索消费其 SQLite 快照。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 """
@@ -13,7 +13,14 @@ from . import textutil
 # ponytail: 小型可审计双语词表只覆盖常见开发概念，未覆盖语言保持词面检索。
 # 词表按概念组织，双方使用同一编码，不含技能名称与平台品牌。
 CONCEPTS = {
-    "build": r"\b(?:build|building|develops?|development|implement\w*|creat\w*)\b|开发|实现|构建|制作|做成",
+    "build": r"\b(?:builds?|building|develops?|development|implement\w*|creat\w*)\b|开发|实现|构建|制作|做成",
+    "requirements": r"\b(?:requirements?|specs?|specifications?|acceptance criteria)\b|需求分析|需求|验收标准|规格",
+    "architecture": r"\b(?:architect\w*|system design|design docs?)\b|架构|系统设计|技术选型",
+    "agent": r"\b(?:agents?|llm applications?|rag|tool[- ]using|multi[- ]?agent)\b|智能体|大模型应用|检索增强|工具调用",
+    "prototype_keep": (
+        r"\bprototypes?\s+worth\s+keeping\b|\bworth[- ]keeping\s+prototypes?\b|\b(?:new|fresh)\s+prototypes?\b"
+        r"|(?:值得保留|可保留|要保留|保留价值)[^。；，,\n]{0,24}原型|新(?:的)?原型|原型[^。；，,\n]{0,6}(?:值得保留|可保留)"
+    ),
     "repair": r"\b(?:bugs?|fix\w*|repair\w*|regressions?|debug\w*|misbehavio\w*)\b|修复|故障|排错|调试|漏召回|误召回|最小修复",
     "failure": r"\b(?:bugs?|fail\w*|errors?|unexpected|wrong output)\b|失败|错误|异常|不一致|缺陷",
     "test": r"\b(?:tests?|testing|pytest|assertions?)\b|测试|断言|回归",
@@ -28,7 +35,7 @@ CONCEPTS = {
     "preserve": r"\b(?:preserv\w*|behaviou?r[- ]preserv\w*|unchanged|without breaking|backward\w*|compatib\w*|no regressions?)\b|保持原有|行为不变|不影响原有|原有功能|兼容|不破坏",
     "verify": r"\b(?:verif\w*|validat\w*|prove\w*|evidence|self-check|sanity check)\b|验证|自验证|校验|核验|证实",
     "audit": r"\b(?:audit\w*|find bloat|review\w*\s+(?:the\s+)?(?:whole\s+)?repo(?:sitory)?)\b|审计|全仓审查|仓库审查",
-    "plan": r"\b(?:plans?|planning|roadmap)\b|计划|规划",
+    "plan": r"\b(?:plans?|planning|roadmap)\b|(?<!任务)计划(?!执行|任务)|规划",
     "completion_check": (
         r"\b(?:claim\w*\s+(?:work|it|the task)?\s*is\s+complete|work\s+is\s+complete|"
         r"before\s+(?:claiming|completion|hand[\s-]?off)|about to claim|"
@@ -129,6 +136,14 @@ def contains(text: str, phrase: str) -> bool:
     return phrase in value
 
 
+def invoked(text: str, name: str) -> bool:
+    """技能名被显式调用时，不把 100x-status 当成 100x，也不被相邻中文吞掉。"""
+    value, name = textutil.norm(text), textutil.norm(name)
+    if not name:
+        return False
+    return bool(re.search(r"(?<![A-Za-z0-9_-])" + re.escape(name) + r"(?![A-Za-z0-9_-])", value))
+
+
 def extract(description: str, body: str, name: str = "") -> dict:
     """读取全部行，分类任务范围、排除条款和运行依赖，保留原文位置。"""
     evidence = [{"role": "positive", "line": 0, "section": "description", "text": description}]
@@ -216,9 +231,14 @@ def extract(description: str, body: str, name: str = "") -> dict:
     # 只从正向入口提取概念必要条件，正文中的执行阶段不扩展入口意图。
     for concept in ("history", "disable", "recording", "compare", "diagram", "preview", "order",
                     "presentation", "browser", "review", "unattended", "canvas", "document", "game",
-                    "banner", "notes", "orchestrate", "skill_authoring", "script_transform"):
+                    "banner", "notes", "orchestrate", "skill_authoring", "script_transform", "prototype_keep"):
         if concept in primary and not (concept == "browser" and "recording" in primary) and not (
             concept == "document" and any(word in textutil.norm(description) for word in ("spreadsheet", "csv", "table"))
+        ) and not (
+            concept == "document" and re.search(
+                r"\b(?:plan|design|spec(?:ification)?|requirements?|architecture|roadmap)\s+documents?\b",
+                description, re.I,
+            )
         ):
             requirements.append({"kind": "intent", "concept": concept, "any": [], "evidence": evidence[0]})
     for concept in REQUIRED_NAME_INTENTS:
@@ -232,7 +252,7 @@ def extract(description: str, body: str, name: str = "") -> dict:
             clause = re.split(r"——|—|\buse the\b|此场景|where|that is", item["text"], maxsplit=1, flags=re.I)[0]
             item["quoted"] = re.findall(r'["“]([^"”]+)["”]', clause)
             item["terms"] = textutil.query_tokens(clause)
-    return {"positive": positive, "primary": sorted(primary), "creates_deliverable": creates_deliverable,
+    return {"name": name, "positive": positive, "primary": sorted(primary), "creates_deliverable": creates_deliverable,
             "offline_inputs": inputs, "requirements": requirements, "evidence": evidence,
             "broad_coding": bool(BROAD_CODING.search(textutil.norm(description)))}
 
@@ -242,7 +262,8 @@ def check(contract: dict, prompt: str, prompt_concepts: set[str] | None = None,
     """任务范围先验检查，不把运行时凭据误当作用户必须说出的路由词。"""
     discussed = bool(re.search(
         r"误召回|漏召回|不(?:能|要|应).*路由|路由.*(?:不对|错误)|这个.*(?:不对|适用于)|"
-        r"wrong (?:skill|route)|false positive|do not (?:use|route)", prompt, re.I
+        r"wrong (?:skill|route)|false positive|do not (?:use|route)|"
+        r"sidecar|自动显示触发|仅在显式|只在显式|scope\s*合同|概念映射|技能.{0,8}(?:触发|路由|范围)", prompt, re.I
     ))
     requirements = contract.get("requirements", [])
     if prompt_concepts is None:
@@ -250,9 +271,18 @@ def check(contract: dict, prompt: str, prompt_concepts: set[str] | None = None,
     if prompt_terms is None:
         prompt_terms = set(textutil.query_tokens(prompt))
     offline_matched = [term for term in contract.get("offline_inputs", []) if contains(prompt, term)]
+    explicit_name = invoked(prompt, contract.get("name", ""))
+
+    def matched_values(requirement: dict) -> list[str]:
+        concept = requirement.get("concept")
+        if concept:
+            if concept in prompt_concepts:
+                return [concept]
+            return [concept] if requirement["kind"] == "intent" and explicit_name else []
+        return [term for term in requirement["any"] if contains(prompt, term)]
+
     checks = [{"kind": r["kind"], "any": r["any"],
-               "matched": ([r["concept"]] if r.get("concept") in prompt_concepts else [])
-               if r.get("concept") else [term for term in r["any"] if contains(prompt, term)],
+               "matched": matched_values(r),
                "offline_matched": offline_matched if r["kind"] == "domain" else [],
                "line": r["evidence"]["line"]} for r in requirements]
     if discussed and requirements:
