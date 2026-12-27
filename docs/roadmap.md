@@ -28,7 +28,7 @@
 - [x] **T1.3 MCP 工具卡**（0.5d，依赖 T1.1）`name`（`server:tool`）、description → `capability`、`server`、`params_required[]`、facets 映射；`role=mcp-tool`；大 server 护栏（`jshook-full` 381 / `claude-flow` 257 / `jshook` 174 → 只出 server 级摘要 + 工具卡）。验收：988 个 MCP 工具全部有卡；单 server >50 时注入只给 server + ≤3 工具名。
 - [x] **T1.4 自动发现 + 增量**（0.5d）`SKILL.md` 文件 hash 变化 / 新文件 / 删除；`mcp_cache` 指纹变化 → 增量编译，只重编变化项。验收：新增 1 个 skill 30s 内入馆；删掉后候选里消失；不触发全量重建。
 - [x] **T1.5 磁盘视图导出**（0.25d）`~/.skr/library/<shelf|inbox>/<name>/CARD.md` + `CATALOG.md`；只读视图，可删可重建，路由不读它。
-- [ ] **T1.6 测试 + 验收**（0.25d）索引膨胀 ≤20%；`lean` 档仍零依赖（纯标准库）；p95 不上升。
+- [x] **T1.6 测试 + 验收**（0.25d）索引膨胀 ≤20%；`lean` 档仍零依赖（纯标准库）；p95 不上升。（2026-12-27 完成：`tests/latency_bench.py` + `tests/latency_report.md`；n=603/档，p95 32.3 ms（预算 150 ms），`fts_card` 占全库 4.9%，lean 导入无 numpy/onnxruntime/tokenizers）
 
 **M1 出口**：`skr library build` 一条命令把 328 skill + 988 MCP 全量编译成卡片并落库落盘。
 
@@ -50,14 +50,14 @@
 
 ## M3 LLM 编译档（可选，离线）
 
-- [ ] **T3.1 `[llm]` 单一配置 + resolver**（0.5d）`mode=inherit|custom|off`；优先级 `SKR_LLM_*` > 宿主 env > `~/.claude/settings.json` env > `~/.codex/config.toml` > off；key 只从环境变量读；`route.llm_*` 标 legacy 并由 `skr doctor` 提示；URL 归一化、`/v1` 去重、404/405 切方言、`127.0.0.1` 强制 `no_proxy`；记录 `endpoint_source`。
-- [ ] **T3.2 编译契约 + 程序化验收关**（1d，依赖 T3.1）JSON schema；evidence 偏移 + 片段双校验；实体黑名单（数字/命令/路径/URL/其他技能名）；`capability` 失败整卡回退规则档；`role/parent/aliases` 不给模型；分节截取（frontmatter → description → When to use → 排除句），截断标 `truncated` 默认走规则档；正文包定界符防注入。
-- [ ] **T3.3 缓存 / 预算 / 脱敏**（0.5d）指纹 = hash(SKILL.md + prompt_version + model + endpoint_host + dialect + gate_version + glossary_version + temperature)；`response_hash`；重试 ≤2；并发 ≤2；`max_requests` 预算上限；断点续跑；key 全链路脱敏。
-- [ ] **T3.4 复核命令**（0.5d）`skr library diff <name>`、`pin <name> rules|llm`（存 `~/.skr/library-pins.json`，不入库）、`revert <batch>`（带快照 + 清缓存）、`stats`（llm 比例/verified/填充率/截断率/中文覆盖率/回退原因）。
-- [ ] **T3.5 utterances 进 FTS**（0.25d）只写 `fts_card`，**不进注入文本**。
-- [ ] **T3.6 验收**（0.5d）schema 100%；evidence 双校验通过率 ≥95%；抽检 50 张幻觉率 ≤2%（κ≥0.6）；20 条注入样本 100% 拦截；中文技能/模板技能误杀 ≤5%；失败 100% 回退；`grep` 全链路无 key。
+- [x] **T3.1 `[llm]` 单一配置 + resolver**（0.5d）`mode=inherit|custom|off`；优先级 `SKR_LLM_*` > 宿主 env > `~/.claude/settings.json` env > `~/.codex/config.toml` > off；key 只从环境变量读；`route.llm_*` 标 legacy 并由 `skr doctor` 提示；URL 归一化、`/v1` 去重、404/405 切方言、`127.0.0.1` 强制 `no_proxy`；记录 `endpoint_source`。（2026-12-27 完成：`src/skr/llm.py` + `config.llm_config()`；`route.llm_*` 已删，doctor 对旧 config 提示迁移）
+- [x] **T3.2 编译契约 + 程序化验收关**（1d，依赖 T3.1）JSON schema；evidence 偏移 + 片段双校验；实体黑名单（数字/命令/路径/URL/其他技能名）；`capability` 失败整卡回退规则档；`role/parent/aliases` 不给模型；分节截取（frontmatter → description → When to use → 排除句），截断标 `truncated` 默认走规则档；正文包定界符防注入。（2026-12-27 完成：`src/skr/compile_llm.py` 的 `validate_patch` 六道校验 + `select_excerpt` 保排除句截断 + repair 一次；negative 必须逐字在原文、utterances 幻觉 token >30% 整卡回退）
+- [x] **T3.3 缓存 / 预算 / 脱敏**（0.5d）指纹 = hash(SKILL.md + prompt_version + model + endpoint_host + dialect + gate_version + glossary_version + temperature)；`response_hash`；重试 ≤2；并发 ≤2；`max_requests` 预算上限；断点续跑；key 全链路脱敏。（2026-12-27 完成：`max_cards_per_run` 预算、repair 一次、`--only changed` 断点续跑、`llm.redact()` 全链路；并发为顺序执行）
+- [ ] **T3.4 复核命令**（0.5d）`skr library diff <name>`、`pin <name> rules|llm`（存 `~/.skr/library-pins.json`，不入库）、`revert <batch>`（带快照 + 清缓存）、`stats`（llm 比例/verified/填充率/截断率/中文覆盖率/回退原因）。（2026-12-27：`revert` 与 `stats` 已有；`diff` / `pin` 未做）
+- [x] **T3.5 utterances 进 FTS**（0.25d）只写 `fts_card`，**不进注入文本**。（2026-12-27 完成：`library.card_text()` 重组并重建该条 FTS；回归断言锁住注入侧只读 name/description）
+- [ ] **T3.6 验收**（0.5d）schema 100%；evidence 双校验通过率 ≥95%；抽检 50 张幻觉率 ≤2%（κ≥0.6）；20 条注入样本 100% 拦截；中文技能/模板技能误杀 ≤5%；失败 100% 回退；`grep` 全链路无 key。（未做：需要拿真实端点跑一轮，属于要用户点头的花费）
 
-**M3 出口**：`skr library build --llm` 在有 endpoint 时可用，无 endpoint 时静默走规则档。
+**M3 出口**：`skr library compile` 在有 endpoint 时可用（`--dry-run` 先报将发给谁），无 endpoint 时返回人话且不改卡；`--revert` 回退规则档。
 
 ---
 

@@ -46,7 +46,8 @@ class GoldenV2(unittest.TestCase):
             self.assertIn(row["source"], {"handwritten", "mined", "adversarial"})
             self.assertIn(row["split"], {"dev", "holdout"})
             self.assertIn(row["lang"], {"zh", "en"})
-            self.assertEqual(row["annotator"], "pi-agent")
+            # annotated by pi-agent, with dated suffixes for later corrections
+            self.assertTrue(row["annotator"].startswith("pi-agent"), row["annotator"])
 
     def test_prompt_is_not_the_description_copy(self) -> None:
         # old golden was 268/269 verbatim description copies; v2 must not be.
@@ -86,7 +87,12 @@ class GoldenV2(unittest.TestCase):
             by_cat["adversarial-cross-prefix"],
             {"chrome-mcp-browser", "browser-automation", "computer-use"},
         )
-        self.assertEqual(by_cat["adversarial-parent-gated"], {"ctf-sandbox-orchestrator"})
+        # ctf-sandbox is the documented thin primary for CTF/AWD prompts and
+        # hands off to ctf-sandbox-orchestrator; both are valid entries.
+        self.assertEqual(
+            by_cat["adversarial-parent-gated"],
+            {"ctf-sandbox", "ctf-sandbox-orchestrator"},
+        )
 
     def test_holdout_is_skill_grouped_and_about_forty_percent(self) -> None:
         splits: dict[str, set[str]] = {}

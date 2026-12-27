@@ -1,5 +1,5 @@
-"""[INPUT]: 依赖配置、索引、Router 和客户端适配器。
-[OUTPUT]: 提供 skr 命令行入口及 route --explain 匹配证据输出。
+"""[INPUT]: 依赖配置、索引、Router、客户端适配器与 LLM 编译档。
+[OUTPUT]: 提供 skr 命令行入口、route --explain 匹配证据与 library compile 编译档。
 [POS]: 命令分发层，协调 Sidecar 各运行入口。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 """
@@ -100,15 +100,47 @@ def cmd_library(args) -> int:
             out = library.export_disk(conn)
         elif args.action == "stats":
             out = library.stats(conn)
+        elif args.action == "compile":
+            from . import compile_llm
+
+            out = compile_llm.compile_cards(
+                conn, cfg,
+                only=args.only,
+                limit=args.limit if args.limit else None,
+                dry_run=args.dry_run,
+                revert=args.revert,
+                log=lambda msg: print(f"[skr] {msg}", file=sys.stderr),
+            )
         else:
-            print("usage: skr library build|export|stats", file=sys.stderr)
+            print("usage: skr library build|export|stats|compile", file=sys.stderr)
             return 2
     finally:
         conn.close()
     if args.json:
         _print_json(out)
         return 0
-    if args.action == "build":
+    if args.action == "compile":
+        if out.get("dry_run"):
+            print(out["message"])
+        elif out.get("status") == "unconfigured":
+            print(out["message"])
+        elif out.get("action") == "revert":
+            print(
+                f"reverted: {out['reverted']} cards -> rules "
+                f"(snapshot {out['from_snapshot']}, recompiled {out['from_rules']}, {out['ms']} ms)"
+            )
+        else:
+            print(
+                f"llm compile: {out['compiled']} ok, {out['fallback']} fallback, "
+                f"{out['skipped']} skipped of {out['cards']}/{out['candidates']} candidates "
+                f"-> {out['endpoint_host'] or '-'} ({out['model'] or '-'}, {out['dialect'] or '-'}) "
+                f"{out['ms']} ms"
+            )
+            if out.get("fallback_reasons"):
+                print(f"fallbacks:   {out['fallback_reasons']}")
+            if out.get("message"):
+                print(out["message"])
+    elif args.action == "build":
         lib = out["library"]
         print(
             f"library: {lib['cards']} cards, {lib['compiled']} compiled, "
@@ -259,6 +291,20 @@ def cmd_doctor(args) -> int:
                     f"{'on' if rerankmod.enabled(cfg) else 'off'}"
                     f"{'' if rerankmod.installed('answerai-colbert-small-v1') else ' (model missing)'}")
 
+    from . import llm as llmmod
+    provider = llmmod.resolve(cfg)
+    if provider.configured:
+        llm_state = f"{provider.source}:{provider.host}/{provider.api}"
+        if not provider.key:
+            llm_state += " (no key)"
+    else:
+        llm_state = f"off ({provider.reason or provider.source})"
+    legacy = cfgmod.legacy_llm_keys(cfg)
+    if legacy:
+        issues.append(
+            f"{', '.join(legacy)} 已废弃 — 改成 [llm] endpoint/model/timeout_ms"
+        )
+
     tier = cfgmod.detect_tier(cfg)
     checks = {
         "version": VERSION,
@@ -273,13 +319,16 @@ def cmd_doctor(args) -> int:
         "hook_events": hk["events"],
         "wrapper": hk["wrapper_exists"],
         "rerank": rerank_state,
+        "llm": llm_state,
+        "llm_legacy_keys": legacy,
         "issues": issues,
     }
     conn.close()
     if args.json:
         _print_json(checks)
     else:
-        for k in ("version", "python", "platform", "skr_home", "tier", "ram_gb", "capabilities", "generation", "daemon", "rerank"):
+        for k in ("version", "python", "platform", "skr_home", "tier", "ram_gb",
+                  "capabilities", "generation", "daemon", "rerank", "llm"):
             print(f"{k:14} {checks[k]}")
         print(f"{'hook':14} {', '.join(hk['events']) or '-'}")
         print(f"{'issues':14} {'; '.join(issues) if issues else 'none'}")
@@ -478,11 +527,18 @@ def build_parser() -> argparse.ArgumentParser:
     sp.set_defaults(func=cmd_index)
 
     sp = sub.add_parser("library", help="compile skill/MCP cards into the library")
-    sp.add_argument("action", nargs="?", default="build", choices=["build", "export", "stats"])
+    sp.add_argument("action", nargs="?", default="build",
+                    choices=["build", "export", "stats", "compile"])
     sp.add_argument("--only", choices=["changed", "all"], default="changed")
     sp.add_argument("--force", action="store_true")
     sp.add_argument("--no-mcp", action="store_true")
     sp.add_argument("--no-disk", action="store_true")
+    sp.add_argument("--limit", type=int, default=0,
+                    help="compile: 本次最多发多少张卡（默认 llm.max_cards_per_run）")
+    sp.add_argument("--dry-run", action="store_true",
+                    help="compile: 只打印将要发给谁，不调网")
+    sp.add_argument("--revert", action="store_true",
+                    help="compile: 把 LLM 卡退回规则卡")
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_library)
 

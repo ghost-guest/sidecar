@@ -108,6 +108,58 @@ max_requests = 0     # 0 = 不限；建议给批处理设上限
 - `skr library revert <batch>`：按快照恢复并清缓存；
 - `skr library stats`：llm 比例、verified 比例、字段填充率、截断率、中文覆盖率、回退原因分布。
 
+#### 1.3.3 实现（2026-12-27，M3 已落地）
+
+**配置键**（单一来源 `[llm]`，`config.DEFAULTS` 与 `config.llm_config()` 是唯一读取点）
+
+| 键 | 默认 | 说明 |
+|---|---|---|
+| `mode` | `inherit` | `inherit` 跟随主模型；`custom` 只用 `SKR_LLM_*` 与 `[llm]`（不回落到宿主）；`off` 关闭 |
+| `endpoint` | `""` | OpenAI 或 Anthropic 兼容地址；`custom` 必填 |
+| `model` | `""` | 与宿主 `/v1/messages` 一起发给端点 |
+| `api` | `auto` | `auto` 按 endpoint/来源猜方言，404/405 自动切一次；`openai`/`anthropic` 强制 |
+| `timeout_ms` | `20000` | 单请求超时（下限 500ms） |
+| `max_cards_per_run` | `40` | 每次跑批最多发多少张卡；`0` = 不限 |
+| `prompt_version` | `llm-card-v1` | 进卡与指纹，改 prompt 必须升版 |
+
+- key **只**从环境变量 `SKR_LLM_API_KEY`（或宿主 `ANTHROPIC_AUTH_TOKEN` / `OPENAI_API_KEY`）读，`Provider.key` 不进 `repr`，任何日志 / `compile_log` / 卡片 / trace 先过 `llm.redact()` → `sk-…xxxx`。
+- 解析顺序：`SKR_LLM_ENDPOINT/MODEL/API` → `[llm]` → 宿主 `ANTHROPIC_*`/`OPENAI_*` → `~/.claude/settings.json` 的 `env` → `~/.codex/config.toml` → 未配置（`Provider.source=none`，返回人话，不抛栈）。宿主文件缺失一律静默跳过。
+- `route.llm_endpoint / route.llm_model / route.llm_timeout_ms` 已删除（grep 确认无读取方）；用户 config.toml 里残留时 `skr doctor` 提示迁移到 `[llm]`。
+
+**校验规则清单**（`src/skr/compile_llm.py`，任一 `errors` 非空 → 整卡回退规则卡）
+
+| 关卡 | 位置 | 判定 |
+|---|---|---|
+| a) schema | `validate_patch()` | 字段白名单（白名单外的键静默丢弃，**不**采纳）；`capability_zh` 含中文且 ≤80 字符、`capability_en` 不得含中文且 ≤240；`utterances_*` 是字符串数组、≤6 条/语言、每条 ≤40 字符；`facets` 是对象；输出 ≤8000 字符 |
+| b) negative 逐字 | `validate_patch()` | 每条必须在源文正文里出现（`textutil.norm` + 归一化空白后比对），编造即整卡回退 |
+| c) 幻觉比例 | `_unknown_tokens()` | 提取 `[a-z0-9][a-z0-9._-]{2,}` 形态 token（排除功能词），源文里查不到的比例 **>30%** 即整卡回退 |
+| d) 语言纯度 | `validate_patch()` | `capability_zh` 必须含 CJK；`capability_en` 不得含 CJK |
+| e) 截断保排除句 | `select_excerpt()` | 正文 >6000 字符时按行挑选：排除句行必留 → When to use/排除段 → 从头补满；标记 `truncated` 进 `evidence.llm` |
+| f) repair | `_compile_one()` | 首次失败把校验错误原样回传 repair prompt 再试一次；第二次仍失败 → 回退 |
+
+单条 utterance 命中绝对化措辞（所有/总是/任何/always…）或语言混淆时只丢该条（`notes`），不连坐整卡。
+
+**失败回退行为**
+
+- 回退 = 该卡所有 LLM 字段不落库，`capability` 行保持规则档（若原本是 LLM 卡则写回 `meta` 里的规则卡快照）；`evidence.llm` 不写。
+- `compile_log` 每次跑批一行：`batch / model / endpoint_host(只 host) / dialect / status(ok|partial|fallback|revert) / duration_ms / tokens(字符数/4) / fallback_reason(如 transport:2;negative_not_in_source:1) / response_hash`。
+- 每张卡的明细在 `meta`：`llm_card:<cap_id>`（rules_hash / llm_hash / verified / repaired / response_hash / batch）与 `llm_rules:<cap_id>`（规则卡快照，供 revert）。
+- `card_hash` 保持规则卡 hash：`skr library build` 的增量判断因此跳过该卡，不会把 LLM 卡覆盖回规则档；源文变化 → rules hash 变 → build 先退回规则卡，下次 `compile` 再升级。
+- 断点续跑：`--only changed` 用 `llm_card.rules_hash == 当前 card_hash` 判断已编译，跳过；`--only all` 强制重编。
+- 未配置端点时不发请求、不写 `compile_log`，返回 `status=unconfigured` 与一句人话原因。
+
+**CLI**
+
+```bash
+skr library compile                     # 只编译变化的卡（默认上限 llm.max_cards_per_run）
+skr library compile --only all --limit 5
+skr library compile --dry-run           # 打印「将把 N 张卡的正文发给 <host>（模型 <model>）」，不调网
+skr library compile --revert            # card_source='llm' 的卡退回规则卡（快照优先，缺失则重跑规则编译器）
+skr library compile --json
+```
+
+**只进 FTS，不进注入**：`utterances_*` 只参与 `card_text` 重组与该条 `fts_card` 重建（`library.store_card`）；注入文本仍由 `policy._load_line()` 用 `name` + `load_spec.path` 生成，不含 `card_text`。回归见 `tests/test_llm_compile.py::test_utterances_never_reach_injection_text`。
+
 ### 1.4 分类：`shelf` 是派生视图
 
 **判据**：两技能同能力 ⇔ 存在 prompt 使"只选其一"正确（互斥竞争）；可同时成立 = 互补面。

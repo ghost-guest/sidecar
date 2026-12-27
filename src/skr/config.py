@@ -1,6 +1,6 @@
 """[INPUT]: 依赖 tomllib 与 paths 用户配置路径。
-[OUTPUT]: 提供配置合并、资源档位和路由阈值。
-[POS]: 配置层，为索引和路由提供运行参数。
+[OUTPUT]: 提供配置合并、资源档位、路由阈值与 [llm] 编译档单一配置来源。
+[POS]: 配置层，为索引、路由与 LLM 编译提供运行参数。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 """
 from __future__ import annotations
@@ -35,9 +35,6 @@ DEFAULTS: dict[str, Any] = {
         "rerank": "off",          # off | auto(装了就用) | colbert | llm
         "rerank_margin": 0.02,    # 只有 top1/top2 分差小于此值才精排
         "rerank_topk": 10,
-        "llm_endpoint": "",
-        "llm_model": "",
-        "llm_timeout_ms": 2500,
         "inject_threshold": 0.72,
         "hint_threshold": 0.55,
         "max_inject_skills": 2,
@@ -47,6 +44,18 @@ DEFAULTS: dict[str, Any] = {
         "cache_max": 2000,
         "bm25_calibration": 10.0,
         "sticky_reminder_every": 10,
+    },
+    # LLM 编译档的唯一配置来源。默认 inherit：跟随宿主主模型（ANTHROPIC_* /
+    # OPENAI_* / ~/.claude/settings.json / ~/.codex/config.toml）。
+    # key 永不落盘：只从环境变量 SKR_LLM_API_KEY（或宿主环境）读取。
+    "llm": {
+        "mode": "inherit",          # inherit | custom | off
+        "endpoint": "",             # custom 必填；OpenAI 或 Anthropic 兼容地址
+        "model": "",
+        "api": "auto",              # auto | openai | anthropic
+        "timeout_ms": 20000,
+        "max_cards_per_run": 40,
+        "prompt_version": "llm-card-v1",
     },
     "sources": {
         "skills": [],
@@ -98,6 +107,49 @@ def get(cfg: dict, dotted: str, default: Any = None) -> Any:
             return default
         cur = cur[part]
     return cur
+
+
+# --------------------------------------------------------------------------
+# [llm] — 编译档的单一配置来源
+# --------------------------------------------------------------------------
+
+LLM_MODES = ("inherit", "custom", "off")
+LLM_APIS = ("auto", "openai", "anthropic")
+# 旧旋钮：已废弃，仅用于 `skr doctor` 提示迁移；代码里不再有读取点。
+LEGACY_LLM_KEYS = ("llm_endpoint", "llm_model", "llm_timeout_ms")
+
+
+def _int(value: Any, default: int) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def llm_config(cfg: dict) -> dict[str, Any]:
+    """归一化后的 `[llm]` 段。全代码库只从这里读编译档配置。"""
+    raw = (cfg or {}).get("llm") or {}
+    mode = str(raw.get("mode") or "inherit").strip().lower()
+    if mode not in LLM_MODES:
+        mode = "inherit"
+    api = str(raw.get("api") or "auto").strip().lower()
+    if api not in LLM_APIS:
+        api = "auto"
+    return {
+        "mode": mode,
+        "endpoint": str(raw.get("endpoint") or "").strip(),
+        "model": str(raw.get("model") or "").strip(),
+        "api": api,
+        "timeout_ms": _int(raw.get("timeout_ms"), 20000),
+        "max_cards_per_run": _int(raw.get("max_cards_per_run"), 40),
+        "prompt_version": str(raw.get("prompt_version") or "llm-card-v1"),
+    }
+
+
+def legacy_llm_keys(cfg: dict) -> list[str]:
+    """用户 config.toml 里残留的旧 `route.llm_*` 键（只用于提示迁移）。"""
+    route = (cfg or {}).get("route") or {}
+    return [f"route.{key}" for key in LEGACY_LLM_KEYS if key in route]
 
 
 # --------------------------------------------------------------------------

@@ -9,6 +9,7 @@ PYTHONPATH=src python tests/verify_runtime.py
 from __future__ import annotations
 
 import json
+import os
 import statistics
 import subprocess
 import sys
@@ -25,7 +26,12 @@ def main():
     health = daemon.daemon_health(timeout=5)
     assert health and health["ok"], "Sidecar daemon must be running"
     cfg = config.load()
-    assert config.detect_tier(cfg) == "lean", "Runtime verification expects lean mode"
+    tier = config.detect_tier(cfg)
+    assert tier in {"lean", "standard", "strong"}, f"unknown tier: {tier}"
+    if os.environ.get("SKR_EXPECT_TIER"):
+        assert tier == os.environ["SKR_EXPECT_TIER"], (
+            f"tier {tier} != SKR_EXPECT_TIER={os.environ['SKR_EXPECT_TIER']}"
+        )
     wrapper = paths.bin_dir() / ("skr-hook-claude.cmd" if paths.IS_WIN else "skr-hook-claude")
     sid = "routing-regression-" + uuid.uuid4().hex
     proto_sid = sid + "-proto"

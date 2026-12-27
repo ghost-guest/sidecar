@@ -1,5 +1,5 @@
 """[INPUT]: 依赖 scan 能力卡、roles 分类、scope 词表、textutil 与 SQLite。
-[OUTPUT]: 提供 skill/MCP 规则卡编译、增量落库、fts_card 与磁盘目录视图。
+[OUTPUT]: 提供 skill/MCP 规则卡编译、增量落库、卡片快照/回写、fts_card 与磁盘目录视图。
 [POS]: 编译层，把发现层的能力卡清洗成可检索的图书馆卡片。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 """
@@ -21,6 +21,7 @@ LIBRARY_VERSION = "rules-v1"
 PROMPT_VERSION = "rules-v1"
 GLOSSARY_VERSION = "facet-v1"
 CARD_SOURCE_RULES = "rules"
+CARD_SOURCE_LLM = "llm"
 PENDING_LLM = "pending_llm"
 MCP_LARGE_SERVER = 50
 
@@ -600,6 +601,92 @@ def _has_fts_card(conn: sqlite3.Connection, cap_id: str) -> bool:
     return conn.execute("SELECT 1 FROM fts_card WHERE cap_id=? LIMIT 1", (cap_id,)).fetchone() is not None
 
 
+def card_text(card: Card) -> str:
+    """卡片检索文本（name/aliases/capability/utterances）。
+
+    只进 fts_card：注入文本走 policy 的 name + 读取路径，永远不会带上 utterances。
+    """
+    return _card_text(card)
+
+
+FACET_KEYS = ("action", "object", "tool")
+
+
+def _field(value, default):
+    """行里既可能是 JSON 文本（库），也可能是已解析对象（快照）。"""
+    if isinstance(value, (list, dict)):
+        return value
+    return db.json_load(value, default)
+
+
+def card_from_row(row) -> Card:
+    """把库里的 capability 行（或卡片快照）还原成 Card。"""
+    row = dict(row) if not isinstance(row, dict) else row
+    facets = _field(row.get("facets"), {}) or {}
+    facets = {key: list(facets.get(key) or []) for key in FACET_KEYS}
+    paths_list = _field(row.get("paths"), []) or []
+    return Card(
+        id=str(row.get("id") or ""),
+        kind=str(row.get("kind") or "skill"),
+        name=str(row.get("name") or ""),
+        aliases=[str(item) for item in (_field(row.get("aliases"), []) or [])],
+        role=str(row.get("role") or roles.DIRECT),
+        parent=str(row.get("parent") or ""),
+        capability_zh=str(row.get("capability_zh") or ""),
+        capability_en=str(row.get("capability_en") or ""),
+        facets=facets,
+        utterances_zh=[str(item) for item in (_field(row.get("utterances_zh"), []) or [])],
+        utterances_en=[str(item) for item in (_field(row.get("utterances_en"), []) or [])],
+        negative=[str(item) for item in (_field(row.get("negative"), []) or [])],
+        evidence=_field(row.get("evidence"), {}) or {},
+        card_text=str(row.get("card_text") or ""),
+        card_source=str(row.get("card_source") or CARD_SOURCE_RULES),
+        card_hash=str(row.get("card_hash") or ""),
+        prompt_version=str(row.get("prompt_version") or PROMPT_VERSION),
+        verified=int(row.get("verified") or 0),
+        server=str(row.get("server") or ""),
+        params_required=[str(item) for item in (_field(row.get("params_required"), []) or [])],
+        source_type=str(row.get("kind") or "skill"),
+        path=str(paths_list[0]) if paths_list else "",
+    )
+
+
+def store_card(conn: sqlite3.Connection, card: Card) -> None:
+    """写入一张卡：capability 行 + card_text 重组 + 该条 fts_card 重建。"""
+    card.card_text = _card_text(card)
+    _persist(conn, card)
+
+
+def snapshot_card(card: Card) -> dict:
+    """卡片快照，用于 LLM 档回退（存 meta，不入 capability）。"""
+    return {
+        "id": card.id,
+        "kind": card.kind,
+        "name": card.name,
+        "aliases": list(card.aliases),
+        "role": card.role,
+        "parent": card.parent,
+        "capability_zh": card.capability_zh,
+        "capability_en": card.capability_en,
+        "facets": {key: list(card.facets.get(key) or []) for key in FACET_KEYS},
+        "utterances_zh": list(card.utterances_zh),
+        "utterances_en": list(card.utterances_en),
+        "negative": list(card.negative),
+        "evidence": dict(card.evidence),
+        "card_source": card.card_source,
+        "card_hash": card.card_hash,
+        "prompt_version": card.prompt_version,
+        "verified": int(card.verified),
+        "server": card.server,
+        "params_required": list(card.params_required),
+        "path": card.path,
+    }
+
+
+def card_from_snapshot(snapshot: dict) -> Card:
+    return card_from_row({**snapshot, "paths": [snapshot.get("path") or ""]})
+
+
 def _persist(conn: sqlite3.Connection, card: Card) -> None:
     values = (
         json.dumps(card.aliases, ensure_ascii=False),
@@ -849,7 +936,11 @@ def stats(conn: sqlite3.Connection) -> dict:
     zh_ok = sum(1 for row in rows if row.get("capability_zh") not in ("", PENDING_LLM))
     zh_pending = sum(1 for row in rows if row.get("capability_zh") == PENDING_LLM)
     fallback: Counter = Counter()
-    truncated = 0
+    # LLM 档在 evidence.llm 里标 truncated；统计真实截断数而不是写死 0。
+    truncated = sum(
+        1 for row in rows
+        if (db.json_load(row.get("evidence"), {}) or {}).get("llm", {}).get("truncated")
+    )
     try:
         for row in conn.execute("SELECT fallback_reason, COUNT(*) c FROM compile_log GROUP BY fallback_reason"):
             if row["fallback_reason"]:
