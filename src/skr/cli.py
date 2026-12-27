@@ -1,5 +1,5 @@
 """[INPUT]: 依赖配置、索引、Router 和客户端适配器。
-[OUTPUT]: 提供 skr 命令行入口。
+[OUTPUT]: 提供 skr 命令行入口及 route --explain 匹配证据输出。
 [POS]: 命令分发层，协调 Sidecar 各运行入口。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 """
@@ -84,7 +84,13 @@ def cmd_route(args) -> int:
         print("usage: skr route <prompt>", file=sys.stderr)
         return 2
     R = router.Router(_cfg())
-    d = R.route(prompt, sid=args.sid or "cli", client=args.client, cwd=os.getcwd())
+    d = R.route(
+        prompt,
+        sid=args.sid or "cli",
+        client=args.client,
+        cwd=os.getcwd(),
+        explain=args.explain,
+    )
 
     if args.context_only:
         print(d.get("context") or "")
@@ -96,6 +102,30 @@ def cmd_route(args) -> int:
     print(f"tier: {d['tier']}   ({d['latency_ms']} ms)")
     for c in d.get("candidates", [])[:8]:
         print(f"  {c['score']:.3f}  {c['id']}")
+    if args.explain:
+        trace = d.get("trace") or {}
+        print(
+            f"\nexplain: source={trace.get('bm25_source', '?')} "
+            f"active={','.join(trace.get('active') or []) or '-'}"
+        )
+        items = trace.get("candidates") or []
+        if not items:
+            print("  (no candidates)")
+        for item in items:
+            gates = item.get("gates") or []
+            gate_text = ", ".join(
+                f"{gate.get('name')}:{gate.get('reason')}"
+                for gate in gates
+            ) or "-"
+            print(
+                f"  {item.get('id')}  "
+                f"S1={float(item.get('s1', 0.0)):.3f} "
+                f"S2={float(item.get('s2', 0.0)):.3f} "
+                f"S3={float(item.get('s3', 0.0)):.3f} "
+                f"final={float(item.get('final', 0.0)):.3f} "
+                f"injectable={bool(item.get('injectable', True))} "
+                f"gate={gate_text}"
+            )
     if d["context"]:
         print("\n" + d["context"])
     return 0
@@ -398,6 +428,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--client", default="cli")
     sp.add_argument("--json", action="store_true")
     sp.add_argument("--context-only", action="store_true")
+    sp.add_argument("--explain", action="store_true", help="print match scores and gate reasons")
     sp.set_defaults(func=cmd_route)
 
     sp = sub.add_parser("serve", help="run the daemon in the foreground")

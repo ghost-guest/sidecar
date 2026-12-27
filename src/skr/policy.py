@@ -1,5 +1,5 @@
-"""[INPUT]: 依赖候选分数、会话状态和配置阈值。
-[OUTPUT]: 提供 inject、hint、sticky 及待加载状态。
+"""[INPUT]: 依赖候选分数、角色、会话状态和配置阈值。
+[OUTPUT]: 提供 inject、hint、sticky、角色注入限制及待加载状态。
 [POS]: 决策层，供 Router 和离线评测共用。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 """
@@ -40,6 +40,13 @@ def _inject_block(items: list[dict]) -> str:
 def _hint_block(items: list[dict]) -> str:
     names = ", ".join(c["name"] for c in items)
     return f"[skr] 还可能用到: {names}（需要时调 `skr load <id>`）"
+
+
+def _role(c: dict) -> str:
+    role = c.get("role")
+    if not role:
+        role = (c.get("signals") or {}).get("role")
+    return str(role or "direct").strip().lower()
 
 
 def decide(
@@ -92,6 +99,17 @@ def decide(
         score = float(c.get("score", 0.0))
         if cid in active and score >= hint_thr and int(active[cid].get("used", 0)) > 0:
             sticky.append(c)
+            continue
+        role = _role(c)
+        injectable = c.get("injectable", True) is not False and role not in {
+            "always-on",
+            "dispatcher",
+        }
+        if not injectable:
+            if score >= hint_thr:
+                hint.append(c)
+            else:
+                dropped.append(c)
             continue
         if score >= inject_bar:
             inject.append(c)
