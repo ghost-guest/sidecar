@@ -19,11 +19,21 @@ def _bias(cfg: dict, client: str) -> float:
         return 0.0
 
 
+def _mcp_purpose(c: dict) -> str:
+    """One-line purpose for an MCP tool, taken from its card summary."""
+    text = " ".join(str(c.get("summary") or "").split())
+    return text[:60].rstrip()
+
+
 def _load_line(c: dict) -> str:
     name = c["name"]
     ls = c.get("load_spec") or {}
     if ls.get("type") == "mcp":
-        return f"`{name}` (MCP tool: {ls.get('server')} › {ls.get('tool')})"
+        server = ls.get("server") or ""
+        tool = ls.get("tool") or name
+        purpose = _mcp_purpose(c)
+        tail = f"（{purpose}）" if purpose else ""
+        return f"`{name}` — MCP：{server} 的 {tool}{tail}"
     path = ls.get("path")
     if path:
         return f"`{name}` — 加载: Read `{path}`"
@@ -32,8 +42,24 @@ def _load_line(c: dict) -> str:
 
 def _inject_block(items: list[dict]) -> str:
     lines = ["[skr] 这轮可能用得上以下技能（按需读取，用不上就忽略）："]
+    # MCP tools from one big server collapse into a single line: the server
+    # name plus at most three tool names (a server like jshook has 170+ tools).
+    by_server: dict[str, list[dict]] = {}
     for c in items:
-        lines.append(f"- {_load_line(c)}")
+        ls = c.get("load_spec") or {}
+        if ls.get("type") == "mcp":
+            by_server.setdefault(str(ls.get("server") or "mcp"), []).append(c)
+        else:
+            lines.append(f"- {_load_line(c)}")
+    for server, caps in by_server.items():
+        if len(caps) == 1:
+            lines.append(f"- {_load_line(caps[0])}")
+            continue
+        tools = "、".join(
+            f"`{str(c['name']).split(':')[-1]}`" for c in caps[:3]
+        )
+        more = f" 等 {len(caps)} 个" if len(caps) > 3 else ""
+        lines.append(f"- MCP：{server} 的 {tools}{more}（需要时调 `skr load <id>`）")
     return "\n".join(lines)
 
 

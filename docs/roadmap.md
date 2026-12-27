@@ -40,9 +40,9 @@
 - [x] **T2.2 S3 精确命中**（0.25d）名字/别名/触发词词边界命中 → 0.90；同分时字面命中 name 者优先于只命中 alias 者（`tdd` 别名组），嵌套别名不重复计 exact。验收：对抗别名对 5/6。
 - [x] **T2.3 硬门 G1/G2**（0.5d，依赖 T0.4）G1 negative 继续当否决门；`missing_required_scope` 在「缺失项全是泛化 intent（≥3 技能共用）」且 `s1 ≥ hint_threshold` 时软放行（relaxed），domain/source/target 与稀有 intent 仍硬拦；G2：`parent-gated` 只有父技能 active 才可注入，`subcommand` 只在显式调用时压过父，`dispatcher` 只进 hint 不 inject（用户 2026-12-27 拍板），`always-on` 只提醒。验收：40 条 `competition-*` 零误注入（0/40）。
 - [x] **T2.4 `skr route --explain`**（0.5d）输出各维得分、门控原因、命中证据（哪段词面/哪条概念）；relaxed 门标 `~relaxed`。验收：每条 decision 可解释。
-- [ ] **T2.5 MCP 注入文案**（0.25d）`MCP：<server> 的 <tool>（一句用途）`，受 `max_inject_tokens` 约束；大 server 只给 server + ≤3 工具名。
+- [x] **T2.5 MCP 注入文案**（0.25d）`MCP：<server> 的 <tool>（一句用途）`，受 `max_inject_tokens` 约束；大 server 只给 server + ≤3 工具名。（2026-12-27 完成：`policy._load_line` 单工具行带 60 字用途；`_inject_block` 同 server ≥2 个折叠成一行，最多 3 个工具名 + 「等 N 个」；`tests/test_inject_text.py`）
 - [x] **T2.6 阈值重标**（0.5d，依赖 T0.1）留出集上用保形风险控制选 `inject_threshold`（误注入率 ≤5%），不再手调 0.72。（2026-12-27 实测结论：`tests/threshold_scan.py`；单标签 holdout n=80 上 CP95≤5% 需 0/80 打偏 → 阈值 >0.928 → top1-right 只剩 0.113，不可行；现行 0.72 = holdout top1-right 0.512 / 打偏 0.175，**维持 0.72**；0.80 是收紧拐点，表见 `tests/golden_v2_report.md`）
-- [ ] **T2.7 hook 文案**（0.25d）skill 与 MCP 两类注入的最终文案；无匹配仍返回 `{}`。
+- [x] **T2.7 hook 文案**（0.25d）skill 与 MCP 两类注入的最终文案；无匹配仍返回 `{}`。（2026-12-27 完成：注入块 = `[skr] 这轮可能用得上以下技能…` + skill 行 `name — 加载: Read …` + MCP 行；hint 块 `[skr] 还可能用到: …`；无候选 `context=""` → hook 返回 `{}`，测试覆盖）
 
 **M2 出口**：hook 实跑：中文自然口语命中正确 skill；`competition-*` 不再被误注入；MCP 工具能被提示；p95 ≤150ms（每档 n≥200）。
 
