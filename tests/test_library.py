@@ -408,6 +408,20 @@ class LibraryTests(unittest.TestCase):
         }
         self.assertIn("skill:excel-helper", hits)
 
+    def test_partial_scan_does_not_prune_other_cards(self):
+        library.build(self.conn, self.cfg, only="all")
+        excel = library.compile_source({
+            "source": "skill_md",
+            "name": "excel-helper",
+            "text": SKILL_EXCEL,
+        })
+        # MCP 探测超时等不完整扫描只返回部分卡，不能删掉未扫描卡的 fts_card。
+        stats = library.build(self.conn, self.cfg, cards=[excel], only="changed")
+        self.assertEqual(stats["deleted"], 0)
+        self.assertEqual(
+            self.conn.execute("SELECT COUNT(*) FROM fts_card").fetchone()[0], 7
+        )
+
     def test_indexer_build_populates_cards_and_prunes_deleted(self):
         stats = indexer.build(self.conn, self.cfg, force=True)
         self.assertTrue(stats["changed"])

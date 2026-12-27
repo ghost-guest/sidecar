@@ -541,7 +541,6 @@ def build(
         row["id"]: row
         for row in conn.execute("SELECT id, card_hash, enabled FROM capability")
     }
-    live: set[str] = set()
     compiled = skipped = 0
     for source in cards:
         try:
@@ -549,7 +548,6 @@ def build(
         except Exception as exc:
             log(f"library: skip {getattr(source, 'id', '?')}: {exc}")
             continue
-        live.add(card.id)
         row = existing.get(card.id)
         has_card = _has_fts_card(conn, card.id)
         if not forced and row and row["card_hash"] == card.card_hash and row["enabled"] and has_card:
@@ -559,11 +557,15 @@ def build(
         compiled += 1
 
     deleted = 0
-    for row in conn.execute("SELECT DISTINCT cap_id FROM fts_card").fetchall():
+    # 只清理已禁用/孤儿卡；MCP 探测超时等不完整扫描不能误删其余卡片。
+    for row in conn.execute(
+        "SELECT DISTINCT f.cap_id FROM fts_card f "
+        "LEFT JOIN capability c ON c.id=f.cap_id "
+        "WHERE c.id IS NULL OR c.enabled=0"
+    ).fetchall():
         cap_id = row["cap_id"]
-        if cap_id not in live:
-            conn.execute("DELETE FROM fts_card WHERE cap_id=?", (cap_id,))
-            deleted += 1
+        conn.execute("DELETE FROM fts_card WHERE cap_id=?", (cap_id,))
+        deleted += 1
 
     db.meta_set(conn, "library_version", LIBRARY_VERSION)
     db.meta_set(conn, "library_built_at", str(db.now()))
