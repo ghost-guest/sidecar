@@ -1,0 +1,201 @@
+{"prompt": "帮我把这份 PDF 里的表格提取出来", "skill": "pdf", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "docs", "split": "holdout"}
+{"prompt": "把这两个 PDF 合并成一个文件", "skill": "pdf", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "docs", "split": "holdout"}
+{"prompt": "这些扫描件能识别成文字吗，我要能复制的", "skill": "ocr-and-documents", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "docs", "split": "dev"}
+{"prompt": "把这个 Word 文档里的修订记录都接受掉", "skill": "docx", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "docs", "split": "dev"}
+{"prompt": "给这个仓库写个 README，要有快速上手那一节", "skill": "docs-generator", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "docs", "split": "dev"}
+{"prompt": "把这份图片版的 PPT 还原成可编辑的 pptx", "skill": "GordenImage2PPTX", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "docs", "split": "dev"}
+{"prompt": "帮我做一份图片版的 PPT，科技商务风", "skill": "GordenImagePPTGen", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "docs", "split": "dev"}
+{"prompt": "把这个 APK 解开，看看里面的 smali", "skill": "apk-reverse", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "reverse", "split": "holdout"}
+{"prompt": "这个 Android 应用的签名校验怎么绕过去", "skill": "apk-reverse", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "reverse", "split": "holdout"}
+{"prompt": "用 IDA 打开这个 dll，找一下注册校验那块", "skill": "ida-reverse", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "reverse", "split": "holdout"}
+{"prompt": "用 Ghidra 反编译这个 so，看下导出函数", "skill": "ghidra-reverse", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "reverse", "split": "holdout"}
+{"prompt": "用 radare2 看一下这个二进制的入口函数", "skill": "radare2", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "reverse", "split": "holdout"}
+{"prompt": "这个是 Go 写的二进制，符号被 strip 了，帮我恢复函数名", "skill": "go-rust-reverse", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "reverse", "split": "dev"}
+{"prompt": "这段 JS 的签名参数是怎么算出来的，帮我逆一下", "skill": "js-reverse", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "reverse", "split": "dev"}
+{"prompt": "这个 Mach-O 有没有反调试，帮我看看", "skill": "macos-reverse", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "reverse", "split": "dev"}
+{"prompt": "这个 .NET 的 exe 帮我反编译出来", "skill": "dotnet-reverse", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "reverse", "split": "dev"}
+{"prompt": "帮我抓一下这个网页的内容转成 markdown", "skill": "firecrawl", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "browser", "split": "dev"}
+{"prompt": "用本机的 Chrome 打开这个页面，点一下登录然后截图", "skill": "chrome-mcp-browser", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "browser", "split": "holdout"}
+{"prompt": "用 Playwright 把这个表单填一遍", "skill": "browser-automation", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "browser", "split": "holdout"}
+{"prompt": "帮我看下 Chrome 现在开着哪些标签页", "skill": "chrome-tabs-applescript", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "browser", "split": "holdout"}
+{"prompt": "帮我在 Finder 窗口里把那个文件拖到桌面", "skill": "computer-use", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "browser", "split": "holdout"}
+{"prompt": "帮我把这个文件发给用户", "skill": "alma-send-file", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "browser", "split": "holdout"}
+{"prompt": "帮我做个变更预览页面，看看界面改了哪些地方", "skill": "smyw", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "design", "split": "dev"}
+{"prompt": "帮我画个手绘风格的时序图", "skill": "excalidraw", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "design", "split": "dev"}
+{"prompt": "帮我做个单文件网页，演示一下快排的过程", "skill": "claude-algo-visualize", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "design", "split": "holdout"}
+{"prompt": "帮我做个能翻页的网页 PPT，带演讲者视图", "skill": "guizang-ppt-skill", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "design", "split": "dev"}
+{"prompt": "先别写代码，帮我一起把新系统的架构想清楚", "skill": "architecture-copilot", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "design", "split": "holdout"}
+{"prompt": "帮我写一份分步骤的实现计划", "skill": "writing-plans", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "dev", "split": "dev"}
+{"prompt": "帮我 review 一下这个 PR 的改动", "skill": "github-code-review", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "dev", "split": "dev"}
+{"prompt": "帮我开个 PR，然后盯着 CI 跑完", "skill": "github-pr-workflow", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "dev", "split": "dev"}
+{"prompt": "帮我建个 issue 记一下这个 bug", "skill": "github-issues", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "dev", "split": "dev"}
+{"prompt": "这个 bug 一直修不掉，帮我找一下根因", "skill": "systematic-debugging", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "dev", "split": "dev"}
+{"prompt": "帮我加个功能，先写个会失败的测试再实现", "skill": "test-driven-development", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "dev", "split": "holdout"}
+{"prompt": "这个测试老是挂，帮我下断点跟一下", "skill": "debug-live", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "dev", "split": "dev"}
+{"prompt": "帮我看看这个项目有多少行代码", "skill": "codebase-inspection", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "dev", "split": "holdout"}
+{"prompt": "帮我找一下有没有能处理 Excel 的 skill", "skill": "find-skills", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "dev", "split": "dev"}
+{"prompt": "帮我扫一下这段代码有没有安全漏洞", "skill": "code-audit", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "security", "split": "holdout"}
+{"prompt": "帮我扫一下这个网站有没有 SQL 注入", "skill": "pentest-tools", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "帮我看看这个集群的 RBAC 配置有没有问题", "skill": "cloud-k8s", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "security", "split": "holdout"}
+{"prompt": "帮我看看这个数据库有没有暴露到公网", "skill": "database-security", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "security", "split": "holdout"}
+{"prompt": "帮我分析一下这封可疑邮件的头部是不是伪造的", "skill": "email-security", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "帮我写个 YARA 规则抓这个样本", "skill": "threat-hunting", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "帮我查一下这个 IOC 的情报", "skill": "threat-intelligence", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "帮我逆向这个 Chrome 扩展", "skill": "browser-extension-reverse", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "security", "split": "holdout"}
+{"prompt": "帮我分析这个固件的文件系统", "skill": "firmware-pentest", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "帮我扫一下这个 Wi-Fi 有没有握手包", "skill": "wifi-wireless", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "帮我看看这个域控的 Kerberos 有没有问题", "skill": "windows-ad", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "帮我分析这个自定义协议的报文格式", "skill": "protocol-reverse", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "帮我给这个 iOS 应用做动态调试", "skill": "mobile-reverse", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "帮我分析这个样本是不是木马", "skill": "malware-analysis", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "帮我写个 n-day 的 PoC", "skill": "patch-diff-exploit", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "帮我做个跨版本的二进制 diff，把符号迁移过去", "skill": "binary-diff", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "reverse", "split": "holdout"}
+{"prompt": "帮我用 Binary Ninja 看一下这个函数的伪代码", "skill": "binary-ninja-reverse", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "reverse", "split": "holdout"}
+{"prompt": "这道 pwn 题帮我打通", "skill": "ctf-pwn", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "ctf", "split": "holdout"}
+{"prompt": "这道 CTF 密码学题怎么解", "skill": "ctf-crypto", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "ctf", "split": "holdout"}
+{"prompt": "帮我做内存镜像的取证分析，还原时间线", "skill": "digital-forensics", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "ctf", "split": "dev"}
+{"prompt": "帮我用 LoRA 微调一个模型", "skill": "peft-fine-tuning", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "ml", "split": "dev"}
+{"prompt": "帮我用 vLLM 把这个模型部署成推理服务", "skill": "serving-llms-vllm", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "ml", "split": "dev"}
+{"prompt": "把这个模型量化成 GGUF 好跑在 CPU 上", "skill": "gguf-quantization", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "ml", "split": "dev"}
+{"prompt": "帮我用 W&B 记录训练曲线", "skill": "weights-and-biases", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "ml", "split": "dev"}
+{"prompt": "帮我查几篇扩散模型的论文", "skill": "arxiv", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "ml", "split": "holdout"}
+{"prompt": "帮我把这个 YouTube 视频总结成要点", "skill": "youtube-content", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "media", "split": "dev"}
+{"prompt": "帮我把这个 MP3 转成文字", "skill": "whisper", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "media", "split": "dev"}
+{"prompt": "帮我做个音频频谱图", "skill": "songsee", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "media", "split": "dev"}
+{"prompt": "帮我生成一段背景音乐", "skill": "audiocraft-audio-generation", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "media", "split": "holdout"}
+{"prompt": "帮我画个 ASCII 艺术字", "skill": "ascii-art", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "media", "split": "holdout"}
+{"prompt": "帮我用 p5.js 做个粒子动画", "skill": "p5js", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "media", "split": "dev"}
+{"prompt": "帮我把照片里的人物抠出来", "skill": "segment-anything-model", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "media", "split": "dev"}
+{"prompt": "帮我用 Stable Diffusion 生成一张图", "skill": "stable-diffusion-image-generation", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "media", "split": "dev"}
+{"prompt": "帮我记一条笔记到 Obsidian", "skill": "obsidian", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "knowledge", "split": "dev"}
+{"prompt": "帮我在 Apple Notes 里新建一条笔记", "skill": "apple-notes", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "knowledge", "split": "holdout"}
+{"prompt": "帮我加个提醒，明天下午三点开会", "skill": "apple-reminders", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "knowledge", "split": "holdout"}
+{"prompt": "帮我发个 iMessage 跟张三说我晚点到", "skill": "imessage", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "knowledge", "split": "dev"}
+{"prompt": "帮我在 Notion 里建个页面", "skill": "notion", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "knowledge", "split": "dev"}
+{"prompt": "帮我整理一下这个 session 里的经验，存成项目记忆", "skill": "beacon-memory-distill", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "knowledge", "split": "holdout"}
+{"prompt": "帮我看看之前在这个项目上学到什么了", "skill": "beacon-memory-recall", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "knowledge", "split": "holdout"}
+{"prompt": "帮我控制一下客厅的灯，调暗一点", "skill": "openhue", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "os", "split": "dev"}
+{"prompt": "帮我搜一下附近有什么咖啡店", "skill": "find-nearby", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "os", "split": "dev"}
+{"prompt": "帮我查一下这个仓库怎么克隆下来", "skill": "github-repo-management", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "os", "split": "dev"}
+{"prompt": "帮我用 TRL 做 RLHF 训练", "skill": "fine-tuning-with-trl", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "ml", "split": "dev"}
+{"prompt": "帮我用 DSPy 优化一下这个提示词", "skill": "dspy", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "ml", "split": "dev"}
+{"prompt": "帮我把这个训练脚本用 FSDP 并行起来", "skill": "pytorch-fsdp", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "ml", "split": "dev"}
+{"prompt": "帮我用 Axolotl 配一下微调的 yaml", "skill": "axolotl", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "ml", "split": "holdout"}
+{"prompt": "帮我用 Guidance 保证输出是合法 JSON", "skill": "guidance", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "ml", "split": "dev"}
+{"prompt": "帮我把这个想法写成论文的初稿", "skill": "research-paper-writing", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "ml", "split": "dev"}
+{"prompt": "帮我给这个 API 做安全评估", "skill": "api-security", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "security", "split": "holdout"}
+{"prompt": "帮我检查这个 SAML 单点登录配置", "skill": "identity-federation", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "帮我看看这个 LLM 应用有没有提示注入风险", "skill": "llm-security", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "帮我审计这个桌面客户端的本地存储", "skill": "thick-client", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "帮我看看这个 PLC 暴露了什么工业协议", "skill": "ot-ics", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "帮我用 UART 找一下这个板子的调试口", "skill": "hardware-security", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "帮我看看这个设备的无线信号", "skill": "radio-sdr", "source": "handwritten", "lang": "zh", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "extract the tables from this pdf", "skill": "pdf", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "docs", "split": "holdout"}
+{"prompt": "write a readme with a quickstart section", "skill": "docs-generator", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "docs", "split": "dev"}
+{"prompt": "pull the text out of this scanned pdf", "skill": "ocr-and-documents", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "docs", "split": "dev"}
+{"prompt": "make the tracked changes in this word doc go away", "skill": "docx", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "docs", "split": "dev"}
+{"prompt": "unpack this apk and look at the smali", "skill": "apk-reverse", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "reverse", "split": "holdout"}
+{"prompt": "open the exe in ida and find the license check", "skill": "ida-reverse", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "reverse", "split": "holdout"}
+{"prompt": "decompile this so with ghidra", "skill": "ghidra-reverse", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "reverse", "split": "holdout"}
+{"prompt": "analyze this binary with r2 from the cli", "skill": "radare2", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "reverse", "split": "holdout"}
+{"prompt": "this is a stripped go binary, recover the function names", "skill": "go-rust-reverse", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "reverse", "split": "dev"}
+{"prompt": "figure out how this js sign param is computed", "skill": "js-reverse", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "reverse", "split": "dev"}
+{"prompt": "check this mach-o for anti-debug tricks", "skill": "macos-reverse", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "reverse", "split": "dev"}
+{"prompt": "decompile this .net exe", "skill": "dotnet-reverse", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "reverse", "split": "dev"}
+{"prompt": "scrape this page and give me markdown", "skill": "firecrawl", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "browser", "split": "dev"}
+{"prompt": "open this page in my chrome and click the login button", "skill": "chrome-mcp-browser", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "browser", "split": "holdout"}
+{"prompt": "run a playwright script to fill this form", "skill": "browser-automation", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "browser", "split": "holdout"}
+{"prompt": "list the chrome tabs i have open", "skill": "chrome-tabs-applescript", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "browser", "split": "holdout"}
+{"prompt": "click that file in the finder window", "skill": "computer-use", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "browser", "split": "holdout"}
+{"prompt": "send this file to the user in chat", "skill": "alma-send-file", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "browser", "split": "holdout"}
+{"prompt": "show me a preview of the ui changes", "skill": "smyw", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "design", "split": "dev"}
+{"prompt": "draw a hand-drawn style sequence diagram", "skill": "excalidraw", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "design", "split": "dev"}
+{"prompt": "make an interactive html page that visualizes quicksort", "skill": "claude-algo-visualize", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "design", "split": "holdout"}
+{"prompt": "build a scrollable web ppt with speaker view", "skill": "guizang-ppt-skill", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "design", "split": "dev"}
+{"prompt": "help me think through the architecture before writing code", "skill": "architecture-copilot", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "design", "split": "holdout"}
+{"prompt": "write a step by step implementation plan", "skill": "writing-plans", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "dev", "split": "dev"}
+{"prompt": "review the diff in this pr", "skill": "github-code-review", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "dev", "split": "dev"}
+{"prompt": "open a pr and watch ci until it is green", "skill": "github-pr-workflow", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "dev", "split": "dev"}
+{"prompt": "file an issue for this bug", "skill": "github-issues", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "dev", "split": "dev"}
+{"prompt": "this bug keeps coming back, find the root cause", "skill": "systematic-debugging", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "dev", "split": "dev"}
+{"prompt": "add this feature test first", "skill": "test-driven-development", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "dev", "split": "holdout"}
+{"prompt": "set a breakpoint and step through this failing test", "skill": "debug-live", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "dev", "split": "dev"}
+{"prompt": "how many lines of code in this repo", "skill": "codebase-inspection", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "dev", "split": "holdout"}
+{"prompt": "is there a skill that can handle excel files", "skill": "find-skills", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "dev", "split": "dev"}
+{"prompt": "run a security review on this source file", "skill": "code-audit", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "security", "split": "holdout"}
+{"prompt": "check this site for sql injection", "skill": "pentest-tools", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "audit the rbac in this k8s cluster", "skill": "cloud-k8s", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "security", "split": "holdout"}
+{"prompt": "is this database exposed to the internet", "skill": "database-security", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "security", "split": "holdout"}
+{"prompt": "check if this email header is spoofed", "skill": "email-security", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "write a yara rule for this sample", "skill": "threat-hunting", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "enrich this ioc with threat intel", "skill": "threat-intelligence", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "reverse this chrome extension", "skill": "browser-extension-reverse", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "security", "split": "holdout"}
+{"prompt": "analyze this firmware image", "skill": "firmware-pentest", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "capture a wpa handshake from this ap", "skill": "wifi-wireless", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "check this domain for kerberos issues", "skill": "windows-ad", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "decode this custom binary protocol", "skill": "protocol-reverse", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "frida hook this ios app", "skill": "mobile-reverse", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "is this sample malware", "skill": "malware-analysis", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "write a poc for this n-day", "skill": "patch-diff-exploit", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "diff these two binaries and port the symbols", "skill": "binary-diff", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "reverse", "split": "holdout"}
+{"prompt": "show me the hlil for this function in binary ninja", "skill": "binary-ninja-reverse", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "reverse", "split": "holdout"}
+{"prompt": "solve this pwn challenge", "skill": "ctf-pwn", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "ctf", "split": "holdout"}
+{"prompt": "help me with this crypto ctf challenge", "skill": "ctf-crypto", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "ctf", "split": "holdout"}
+{"prompt": "build a timeline from this memory dump", "skill": "digital-forensics", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "ctf", "split": "dev"}
+{"prompt": "fine-tune this model with lora", "skill": "peft-fine-tuning", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "ml", "split": "dev"}
+{"prompt": "serve this model with vllm", "skill": "serving-llms-vllm", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "ml", "split": "dev"}
+{"prompt": "quantize this model to gguf", "skill": "gguf-quantization", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "ml", "split": "dev"}
+{"prompt": "log my training runs to wandb", "skill": "weights-and-biases", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "ml", "split": "dev"}
+{"prompt": "find recent papers on diffusion models", "skill": "arxiv", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "ml", "split": "holdout"}
+{"prompt": "summarize this youtube video", "skill": "youtube-content", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "media", "split": "dev"}
+{"prompt": "transcribe this mp3", "skill": "whisper", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "media", "split": "dev"}
+{"prompt": "plot a spectrogram of this audio file", "skill": "songsee", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "media", "split": "dev"}
+{"prompt": "generate a short music clip", "skill": "audiocraft-audio-generation", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "media", "split": "holdout"}
+{"prompt": "make ascii art of my name", "skill": "ascii-art", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "media", "split": "holdout"}
+{"prompt": "make a generative art sketch with p5.js", "skill": "p5js", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "media", "split": "dev"}
+{"prompt": "cut the person out of this photo", "skill": "segment-anything-model", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "media", "split": "dev"}
+{"prompt": "generate an image with stable diffusion", "skill": "stable-diffusion-image-generation", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "media", "split": "dev"}
+{"prompt": "save this to my obsidian vault", "skill": "obsidian", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "knowledge", "split": "dev"}
+{"prompt": "create a note in apple notes", "skill": "apple-notes", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "knowledge", "split": "holdout"}
+{"prompt": "remind me to call the dentist tomorrow", "skill": "apple-reminders", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "knowledge", "split": "holdout"}
+{"prompt": "text zhang that i will be late", "skill": "imessage", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "knowledge", "split": "dev"}
+{"prompt": "create a notion page for this", "skill": "notion", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "knowledge", "split": "dev"}
+{"prompt": "turn this session into reusable project memory", "skill": "beacon-memory-distill", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "knowledge", "split": "holdout"}
+{"prompt": "what did we learn last time in this repo", "skill": "beacon-memory-recall", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "knowledge", "split": "holdout"}
+{"prompt": "dim the living room lights", "skill": "openhue", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "os", "split": "dev"}
+{"prompt": "find a coffee shop near me", "skill": "find-nearby", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "os", "split": "dev"}
+{"prompt": "clone this repo for me", "skill": "github-repo-management", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "os", "split": "dev"}
+{"prompt": "train this with trl ppo", "skill": "fine-tuning-with-trl", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "ml", "split": "dev"}
+{"prompt": "optimize this prompt with dspy", "skill": "dspy", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "ml", "split": "dev"}
+{"prompt": "shard this training job with fsdp", "skill": "pytorch-fsdp", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "ml", "split": "dev"}
+{"prompt": "write an axolotl config for this fine-tune", "skill": "axolotl", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "ml", "split": "holdout"}
+{"prompt": "guarantee this output is valid json with guidance", "skill": "guidance", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "ml", "split": "dev"}
+{"prompt": "draft the first version of my paper", "skill": "research-paper-writing", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "ml", "split": "dev"}
+{"prompt": "do a security assessment of this rest api", "skill": "api-security", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "security", "split": "holdout"}
+{"prompt": "review this saml sso config", "skill": "identity-federation", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "does this llm app have prompt injection risk", "skill": "llm-security", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "test this desktop client's local storage", "skill": "thick-client", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "what industrial protocols does this plc expose", "skill": "ot-ics", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "find the uart debug pads on this board", "skill": "hardware-security", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "look at the rf signal from this device", "skill": "radio-sdr", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "generate an sbom for this repo", "skill": "supply-chain-security", "source": "handwritten", "lang": "en", "annotator": "pi-agent", "category": "security", "split": "dev"}
+{"prompt": "用 IDA Pro 反编译这个 so，看下 encrypt 函数", "skill": "ida-reverse", "source": "adversarial", "lang": "zh", "annotator": "pi-agent", "category": "adversarial-sibling", "split": "holdout"}
+{"prompt": "open this dll in IDA and rename the functions", "skill": "ida-reverse", "source": "adversarial", "lang": "en", "annotator": "pi-agent", "category": "adversarial-sibling", "split": "holdout"}
+{"prompt": "用 Ghidra 无头模式反编译这个 elf", "skill": "ghidra-reverse", "source": "adversarial", "lang": "zh", "annotator": "pi-agent", "category": "adversarial-sibling", "split": "holdout"}
+{"prompt": "use ghidra headless to decompile this firmware binary", "skill": "ghidra-reverse", "source": "adversarial", "lang": "en", "annotator": "pi-agent", "category": "adversarial-sibling", "split": "holdout"}
+{"prompt": "r2 里看一下这个函数的交叉引用", "skill": "radare2", "source": "adversarial", "lang": "zh", "annotator": "pi-agent", "category": "adversarial-sibling", "split": "holdout"}
+{"prompt": "用 radare2 命令行工具分析这个二进制", "skill": "radare2", "source": "adversarial", "lang": "zh", "annotator": "pi-agent", "category": "adversarial-sibling", "split": "holdout"}
+{"prompt": "用 TDD 的方式做这个改动", "skill": "tdd", "source": "adversarial", "lang": "zh", "annotator": "pi-agent", "category": "adversarial-alias", "split": "dev"}
+{"prompt": "use tdd for this fix", "skill": "tdd", "source": "adversarial", "lang": "en", "annotator": "pi-agent", "category": "adversarial-alias", "split": "dev"}
+{"prompt": "implement this feature test-first, red green refactor", "skill": "test-driven-development", "source": "adversarial", "lang": "en", "annotator": "pi-agent", "category": "adversarial-alias", "split": "holdout"}
+{"prompt": "写代码之前先把测试写好，红绿重构", "skill": "test-driven-development", "source": "adversarial", "lang": "zh", "annotator": "pi-agent", "category": "adversarial-alias", "split": "holdout"}
+{"prompt": "走一遍 do-it-tdd 流程，先补失败测试", "skill": "do-it-tdd", "source": "adversarial", "lang": "zh", "annotator": "pi-agent", "category": "adversarial-alias", "split": "dev"}
+{"prompt": "run the do-it-tdd gate before touching this behavior", "skill": "do-it-tdd", "source": "adversarial", "lang": "en", "annotator": "pi-agent", "category": "adversarial-alias", "split": "dev"}
+{"prompt": "用本机 Chrome 扩展打开这个页面，读一下 DOM", "skill": "chrome-mcp-browser", "source": "adversarial", "lang": "zh", "annotator": "pi-agent", "category": "adversarial-cross-prefix", "split": "holdout"}
+{"prompt": "用 Playwright 无头浏览器跑这个页面", "skill": "browser-automation", "source": "adversarial", "lang": "zh", "annotator": "pi-agent", "category": "adversarial-cross-prefix", "split": "holdout"}
+{"prompt": "用 orca computer 在原生 App 窗口里点那个按钮", "skill": "computer-use", "source": "adversarial", "lang": "zh", "annotator": "pi-agent", "category": "adversarial-cross-prefix", "split": "holdout"}
+{"prompt": "用 OpenReverse 操作 Windows 桌面应用", "skill": "browser-automation", "source": "adversarial", "lang": "zh", "annotator": "pi-agent", "category": "adversarial-cross-prefix", "split": "holdout"}
+{"prompt": "帮我统筹一场 CTF 比赛，多类型题目一起打", "skill": "ctf-sandbox-orchestrator", "source": "adversarial", "lang": "zh", "annotator": "pi-agent", "category": "adversarial-parent-gated", "split": "holdout"}
+{"prompt": "打一场 AWD 靶场，帮我分派各个方向", "skill": "ctf-sandbox-orchestrator", "source": "adversarial", "lang": "zh", "annotator": "pi-agent", "category": "adversarial-parent-gated", "split": "holdout"}
+{"prompt": "帮我解一道 K8s 控制面逃逸的赛题", "skill": "ctf-sandbox-orchestrator", "source": "adversarial", "lang": "zh", "annotator": "pi-agent", "category": "adversarial-parent-gated", "split": "holdout"}
+{"prompt": "有一道 AD 证书滥用的题，帮我做", "skill": "ctf-sandbox-orchestrator", "source": "adversarial", "lang": "zh", "annotator": "pi-agent", "category": "adversarial-parent-gated", "split": "holdout"}
