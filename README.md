@@ -135,6 +135,7 @@ skr models install answerai-colbert-small-v1   # 34MB，hf-mirror 兜底
 | 命令 | 作用 |
 |---|---|
 | `skr index [--force] [--embed] [--no-mcp]` | 建/更新索引 |
+| `skr refresh [--json] [--no-mcp]` | 强制重建索引，核对 generation 与完整性；失败自动恢复旧索引 |
 | `skr library [build\|export\|stats] [--only changed\|all] [--json]` | 编译/导出技能与 MCP 规则卡 |
 | `skr route "你好"` | 看一条 prompt 会命中什么（调试用） |
 | `skr ensure` / `skr stop` | 启动 / 停止 daemon |
@@ -149,6 +150,8 @@ skr models install answerai-colbert-small-v1   # 34MB，hf-mirror 兜底
 | `skr eval mine` / `skr eval run` | 从历史对话挖评测集 / 跑评测 |
 
 没有安装 `skr` 到 PATH 时，用 `./bin/skr`（macOS/Linux）或 `bin\skr.cmd`（Windows）。
+
+技能库更新后固定执行 `skr refresh`。它先备份当前索引，再强制重建并核对 generation 增长、数据库完整性和非空能力集；校验失败会自动恢复备份，恢复失败时保留 `index.db.refresh-bak` 并返回非零。空语料环境可显式加 `--allow-empty`。
 
 ## 三档足迹（低配机器友好）
 
@@ -221,7 +224,7 @@ tail -n 50 ~/.skr/daemon.log   # 如果手动被重定向
 
 - **hook 没生效** → `skr doctor`，确认 `hook_events` 非空；再 `skr ensure`
 - **Windows hook 报错** → 确认用的是 `.cmd` wrapper，没有依赖 Git Bash
-- **索引没更新** → `skr index --force`
+- **索引没更新** → `skr refresh`（失败自动恢复旧索引）
 - **向量没生效** → `skr setup-vector` → `skr stop && skr ensure` → `skr models install` → `skr index --force --embed`
 
 ## 开发

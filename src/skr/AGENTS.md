@@ -5,7 +5,7 @@ members:
   __init__.py: 包版本
   __main__.py: python -m skr 入口
   adapters.py: Claude Code、OpenBitFun 与 Codex Hook 安装、信任哈希、统一 hook_statuses 诊断与 UTF-8 wrapper 生成
-  cli.py: skr 子命令分发、Hook 客户端映射、状态自检与 doctor --fix 配置迁移入口
+  cli.py: skr 子命令分发、Hook 客户端映射、状态自检、doctor --fix 配置迁移与 refresh 索引校验兜底
   config.py: TOML 配置、资源档位、路由阈值与旧 route.llm_* 迁移
   daemon.py: 本地 HTTP 服务、索引轮询与模型空闲卸载
   db.py: SQLite schema、幂等迁移、图书馆表及索引代次

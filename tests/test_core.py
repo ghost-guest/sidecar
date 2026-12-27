@@ -983,6 +983,72 @@ class TempHome(unittest.TestCase):
         self.assertEqual(raw["llm"]["timeout_ms"], 3000)
         self.assertNotIn("model", raw["llm"])
 
+    def test_refresh_force_rebuild_verifies_generation(self):
+        import contextlib
+        import io
+        from skr import cli
+
+        indexer.build(self.conn, self.cfg, force=True)
+        before = db.generation(self.conn)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = cli.main(["refresh", "--json", "--no-mcp"])
+        self.assertEqual(rc, 0)
+        out = json.loads(buf.getvalue())
+        self.assertTrue(out["ok"])
+        self.assertEqual(out["before"], before)
+        self.assertGreater(out["after"], before)
+        self.assertEqual(out["skills"], 3)
+        self.assertEqual(out["total"], 3)
+        backup = paths.db_path().with_name(paths.db_path().name + ".refresh-bak")
+        self.assertFalse(backup.exists())
+        conn = db.connect()
+        try:
+            self.assertEqual(db.generation(conn), out["after"])
+        finally:
+            conn.close()
+
+    def test_refresh_restores_backup_on_invalid_result(self):
+        import contextlib
+        import io
+        from unittest import mock
+        from skr import cli
+
+        indexer.build(self.conn, self.cfg, force=True)
+        before = db.generation(self.conn)
+
+        def bad_build(conn, cfg, **kwargs):
+            conn.execute("UPDATE meta SET v='999' WHERE k='generation'")
+            conn.execute("UPDATE capability SET enabled=0")
+            conn.commit()
+            return {
+                "changed": True,
+                "generation": 999,
+                "skills": 0,
+                "mcp_tools": 0,
+                "changed_cards": 1,
+                "total": 0,
+            }
+
+        buf = io.StringIO()
+        with mock.patch.object(indexer, "build", side_effect=bad_build):
+            with contextlib.redirect_stdout(buf):
+                rc = cli.main(["refresh", "--json", "--no-mcp"])
+        self.assertEqual(rc, 1)
+        out = json.loads(buf.getvalue())
+        self.assertFalse(out["ok"])
+        self.assertTrue(out["restored"])
+        self.assertIn("index is empty", out["error"])
+        conn = db.connect()
+        try:
+            self.assertEqual(db.generation(conn), before)
+            self.assertEqual(
+                conn.execute("SELECT COUNT(*) FROM capability WHERE enabled=1").fetchone()[0],
+                3,
+            )
+        finally:
+            conn.close()
+
     def test_stats_and_doctor_runnable(self):
         indexer.build(self.conn, self.cfg, force=True)
         from skr import cli

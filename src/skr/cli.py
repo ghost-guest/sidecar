@@ -1,5 +1,5 @@
 """[INPUT]: 依赖配置、索引、Router、客户端适配器与 LLM 编译档。
-[OUTPUT]: 提供 skr 命令行入口、route --explain 匹配证据与 library compile 编译档。
+[OUTPUT]: 提供 skr 命令行入口、route --explain 匹配证据、library compile 编译档与 refresh 校验兜底。
 [POS]: 命令分发层，协调 Sidecar 各运行入口。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 """
@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 import time
@@ -75,6 +76,149 @@ def cmd_index(args) -> int:
         n = indexer._embed_cards(conn, emb, [r["id"] for r in conn.execute("SELECT id FROM capability WHERE enabled=1")])
         conn.commit()
         print(f"embedded {n} chunks")
+    return 0
+
+
+def _backup_db(src, dst) -> None:
+    if dst.exists():
+        dst.unlink()
+    src_conn = sqlite3.connect(str(src), timeout=10)
+    dst_conn = sqlite3.connect(str(dst), timeout=10)
+    try:
+        src_conn.backup(dst_conn)
+    finally:
+        dst_conn.close()
+        src_conn.close()
+
+
+def _restore_db(dst, src) -> bool:
+    if not src.exists():
+        return False
+    for _ in range(3):
+        try:
+            src_conn = sqlite3.connect(str(src), timeout=10)
+            dst_conn = sqlite3.connect(str(dst), timeout=10)
+            try:
+                dst_conn.execute("PRAGMA busy_timeout=10000")
+                src_conn.backup(dst_conn)
+                dst_conn.commit()
+                return True
+            finally:
+                dst_conn.close()
+                src_conn.close()
+        except Exception:
+            time.sleep(0.3)
+    return False
+
+
+def cmd_refresh(args) -> int:
+    """Force rebuild, verify generation/integrity, and restore on failure."""
+    cfg = _cfg()
+    paths.ensure_dirs()
+    p = paths.db_path()
+    backup = p.with_name(p.name + ".refresh-bak")
+    had_db = p.exists()
+    before = 0
+    if had_db:
+        try:
+            _backup_db(p, backup)
+            conn = db.connect()
+            try:
+                before = db.generation(conn)
+            finally:
+                conn.close()
+        except Exception as exc:
+            out = {"ok": False, "error": f"backup failed: {exc}", "restored": False}
+            if args.json:
+                _print_json(out)
+            else:
+                print(f"refresh failed: {out['error']}", file=sys.stderr)
+            return 1
+
+    t0 = time.time()
+    try:
+        conn = db.connect()
+        try:
+            stats = indexer.build(
+                conn, cfg, force=True,
+                with_mcp=False if getattr(args, "no_mcp", False) else None,
+            )
+        finally:
+            conn.close()
+        conn = db.connect()
+        try:
+            after = db.generation(conn)
+            integrity = conn.execute("PRAGMA integrity_check").fetchone()[0]
+            total = int(conn.execute("SELECT COUNT(*) FROM capability WHERE enabled=1").fetchone()[0])
+        finally:
+            conn.close()
+        errors = []
+        if after <= before:
+            errors.append(f"generation did not advance: {before} -> {after}")
+        if int(stats.get("generation") or 0) != after:
+            errors.append("generation mismatch between build result and database")
+        if integrity != "ok":
+            errors.append(f"integrity_check failed: {integrity}")
+        if not getattr(args, "allow_empty", False) and (
+            int(stats.get("skills") or 0) <= 0 or total <= 0
+        ):
+            errors.append(f"index is empty (skills={stats.get('skills')}, capabilities={total})")
+        if errors:
+            raise RuntimeError("; ".join(errors))
+    except Exception as exc:
+        restored = _restore_db(p, backup) if had_db else False
+        if restored:
+            try:
+                conn = db.connect()
+                try:
+                    restored = (
+                        db.generation(conn) == before
+                        and conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+                    )
+                finally:
+                    conn.close()
+            except Exception:
+                restored = False
+        out = {
+            "ok": False,
+            "error": str(exc),
+            "before": before,
+            "restored": restored,
+            "backup": str(backup) if backup.exists() else None,
+            "ms": int((time.time() - t0) * 1000),
+        }
+        if args.json:
+            _print_json(out)
+        else:
+            print(f"refresh failed: {exc}", file=sys.stderr)
+            if restored:
+                print(f"restored previous index from {backup}")
+            elif had_db:
+                print(f"restore failed; backup kept at {backup}")
+        return 1
+
+    if backup.exists():
+        try:
+            backup.unlink()
+        except OSError:
+            pass
+    out = {
+        "ok": True,
+        "before": before,
+        "after": after,
+        "skills": int(stats.get("skills") or 0),
+        "mcp_tools": int(stats.get("mcp_tools") or 0),
+        "changed_cards": int(stats.get("changed_cards") or 0),
+        "total": total,
+        "ms": int((time.time() - t0) * 1000),
+    }
+    if args.json:
+        _print_json(out)
+    else:
+        print(
+            f"refreshed: gen {before} -> {after}, {out['skills']} skills, "
+            f"{total} capabilities, {out['changed_cards']} changed"
+        )
     return 0
 
 
@@ -590,6 +734,12 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--embed", action="store_true", help="also compute embeddings (needs a model)")
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_index)
+
+    sp = sub.add_parser("refresh", help="force rebuild index, verify generation, restore on failure")
+    sp.add_argument("--no-mcp", action="store_true")
+    sp.add_argument("--json", action="store_true")
+    sp.add_argument("--allow-empty", action="store_true", help="allow an empty skill corpus")
+    sp.set_defaults(func=cmd_refresh)
 
     sp = sub.add_parser("library", help="compile skill/MCP cards into the library")
     sp.add_argument("action", nargs="?", default="build",
