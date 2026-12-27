@@ -15,13 +15,13 @@ members:
   indexer.py: 版本化全文分块、FTS、可选向量与图书馆增量编译
   paths.py: 平台路径、能力源与进程入口
   library.py: skill/MCP 规则卡编译、FTS 卡片索引、磁盘视图与统计
-  policy.py: 提示预算、待加载状态与已加载技能决策
+  policy.py: 提示预算、角色注入限制、待加载状态与已加载技能决策
   rerank.py: 可选 ColBERT 精排、并列组定序与模型安装
   roles.py: 技能角色、父技能、别名归一与互斥候选过滤
-  retrieve.py: 范围块与正文 BM25 聚合、范围门控和评分证据
-  router.py: 任务锚点、工作区隔离、候选缓存及反馈编排
+  retrieve.py: 卡片/正文 BM25、精确命中、范围与角色门控、评分证据及 explain trace
+  router.py: 任务锚点、工作区隔离、active 传递、候选缓存及反馈编排
   scan.py: Skill 全文读取、能力去重与 MCP 发现
-  scope.py: 全文范围证据、双语概念及必要条件提取与检查
+  scope.py: 全文范围证据、双语概念、名称/别名及必要条件提取与检查
   session.py: 会话 JSON、宿主列和过期清理
   textutil.py: frontmatter、CJK 分词、正文分块及词面相似度
 [PROTOCOL]: Update this header on change, then check AGENTS.md

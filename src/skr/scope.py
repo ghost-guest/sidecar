@@ -1,5 +1,5 @@
 """[INPUT]: 依赖完整 SKILL.md 的 frontmatter、正文及 textutil 分词。
-[OUTPUT]: 提供带行号的范围契约、入口意图、必要条件、中英概念词与显式技能名边界识别。
+[OUTPUT]: 提供带行号的范围契约、入口意图、必要条件、中英概念词与名称/别名边界识别。
 [POS]: 扫描阶段的范围提取层，检索消费其 SQLite 快照。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 """
@@ -257,8 +257,13 @@ def extract(description: str, body: str, name: str = "") -> dict:
             "broad_coding": bool(BROAD_CODING.search(textutil.norm(description)))}
 
 
-def check(contract: dict, prompt: str, prompt_concepts: set[str] | None = None,
-          prompt_terms: set[str] | None = None) -> tuple[str | None, list[dict]]:
+def check(
+    contract: dict,
+    prompt: str,
+    prompt_concepts: set[str] | None = None,
+    prompt_terms: set[str] | None = None,
+    explicit_names: list[str] | None = None,
+) -> tuple[str | None, list[dict]]:
     """任务范围先验检查，不把运行时凭据误当作用户必须说出的路由词。"""
     discussed = bool(re.search(
         r"误召回|漏召回|不(?:能|要|应).*路由|路由.*(?:不对|错误)|这个.*(?:不对|适用于)|"
@@ -272,6 +277,8 @@ def check(contract: dict, prompt: str, prompt_concepts: set[str] | None = None,
         prompt_terms = set(textutil.query_tokens(prompt))
     offline_matched = [term for term in contract.get("offline_inputs", []) if contains(prompt, term)]
     explicit_name = invoked(prompt, contract.get("name", ""))
+    if not explicit_name and explicit_names:
+        explicit_name = any(invoked(prompt, name) for name in explicit_names if name)
 
     def matched_values(requirement: dict) -> list[str]:
         concept = requirement.get("concept")

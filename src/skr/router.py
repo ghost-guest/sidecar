@@ -1,6 +1,6 @@
 """[INPUT]: 依赖检索、决策、会话和索引代次。
-[OUTPUT]: 提供路由、加载反馈与候选缓存。
-[POS]: 编排层，维护任务锚点及工作区隔离。
+[OUTPUT]: 提供路由、active 传递、explain trace、加载反馈与候选缓存。
+[POS]: 编排层，维护任务锚点、工作区隔离及角色门所需会话状态。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 """
 from __future__ import annotations
@@ -39,20 +39,43 @@ class Router:
                     self._embedder = None
         return self._embedder
 
-    def _candidates(self, prompt: str) -> list[dict]:
+    def _candidates(
+        self,
+        prompt: str,
+        active: dict | set[str] | None = None,
+    ) -> list[dict]:
         gen = db.generation(self.conn)
-        key = textutil.sha1(f"{gen}|{textutil.norm(prompt)}")
+        if isinstance(active, dict):
+            active_key = ",".join(sorted(str(cid) for cid in active))
+        elif active:
+            active_key = ",".join(sorted(str(cid) for cid in active))
+        else:
+            active_key = ""
+        key = textutil.sha1(f"{gen}|{textutil.norm(prompt)}|{active_key}")
         if key in self._cand_cache:
             self._cand_cache.move_to_end(key)
             return self._cand_cache[key]
-        cands = retrieve.search(self.conn, prompt, self.cfg, embedder=self.embedder())
+        cands = retrieve.search(
+            self.conn,
+            prompt,
+            self.cfg,
+            embedder=self.embedder(),
+            active=active,
+        )
         self._cand_cache[key] = cands
         if len(self._cand_cache) > self._cache_max:
             self._cand_cache.popitem(last=False)
         return cands
 
     # ------------------------------------------------------------------
-    def route(self, prompt: str, sid: str = "anon", client: str = "cli", cwd: str = "") -> dict:
+    def route(
+        self,
+        prompt: str,
+        sid: str = "anon",
+        client: str = "cli",
+        cwd: str = "",
+        explain: bool = False,
+    ) -> dict:
         t0 = time.perf_counter()
         prompt = (prompt or "").strip()
 
@@ -83,7 +106,18 @@ class Router:
         state["active"] = {cid: info for cid, info in (state.get("active") or {}).items()
                            if int(info.get("used", 0)) > 0}
         query = prompt + "\n" + anchor if followup else prompt
-        cands = self._candidates(query)
+        active = state.get("active") or {}
+        trace = None
+        if explain:
+            cands, trace = retrieve.search_explain(
+                self.conn,
+                query,
+                self.cfg,
+                embedder=self.embedder(),
+                active=active,
+            )
+        else:
+            cands = self._candidates(query, active=active)
         decision = policy.decide(cands, state, self.cfg, prompt, client=client)
 
         new_state = {
@@ -119,7 +153,7 @@ class Router:
         except sqlite3.Error:
             pass
 
-        return {
+        result = {
             "sid": sid,
             "turn": decision["turn"],
             "tier": tier,
@@ -134,6 +168,9 @@ class Router:
                 for c in cands[:8]
             ],
         }
+        if explain:
+            result["trace"] = trace
+        return result
 
     # ------------------------------------------------------------------
     def mark_loaded(self, sid: str, cap_id: str) -> bool:
