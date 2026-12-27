@@ -1107,6 +1107,34 @@ class TempHome(unittest.TestCase):
         self.assertFalse(cache["demo-key"]["ok"])
         self.assertEqual(cache["demo-key"]["tools"], old)
 
+    def test_status_reports_mcp_cache_fallback(self):
+        import contextlib
+        import io
+        from skr import cli
+
+        self.conn.execute(
+            "INSERT OR REPLACE INTO mcp_cache(server, tools, ok, updated) VALUES(?,?,?,?)",
+            ("a.json::demo", json.dumps([{"name": "old_tool"}]), 0, 0),
+        )
+        self.conn.execute(
+            "INSERT OR REPLACE INTO mcp_cache(server, tools, ok, updated) VALUES(?,?,?,?)",
+            ("a.json::healthy", json.dumps([{"name": "live_tool"}]), 1, 0),
+        )
+        self.conn.execute(
+            "INSERT OR REPLACE INTO mcp_cache(server, tools, ok, updated) VALUES(?,?,?,?)",
+            ("a.json::failed", "[]", 0, 0),
+        )
+        self.conn.commit()
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = cli.main(["status", "--json"])
+        self.assertEqual(rc, 0)
+        out = json.loads(buf.getvalue())
+        self.assertEqual(out["mcp_cache"]["fallback"], ["demo"])
+        self.assertEqual(out["mcp_cache"]["ok"], ["healthy"])
+        self.assertEqual(out["mcp_cache"]["failed"], ["failed"])
+        self.assertEqual(out["mcp_cache"]["servers"], 3)
+
     def test_stats_and_doctor_runnable(self):
         indexer.build(self.conn, self.cfg, force=True)
         from skr import cli

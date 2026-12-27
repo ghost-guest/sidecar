@@ -2,7 +2,7 @@ module: tests/
 level: L2
 parent: ../AGENTS.md
 members:
-  test_core.py: 隔离技能库与 SQLite 的标准库回归，含 Codex 与 OpenBitFun Hook 安装、信任、读取反馈、旧 LLM 配置迁移、refresh 回滚与 MCP 掉零保护
+  test_core.py: 隔离技能库与 SQLite 的标准库回归，含 Codex 与 OpenBitFun Hook 安装、信任、读取反馈、旧 LLM 配置迁移、refresh 回滚、MCP 掉零保护与 status 缓存诊断
   test_library.py: 迁移、角色、卡片编译、增量、FTS 卡片与磁盘视图回归
   test_match_v2.py: 卡片 BM25、精确命中、角色门控与 explain trace 的隔离回归
   test_golden_v2.py: golden v2 不变量、延迟报表与基线函数的回归断言（不触碰 ~/.skr/index.db）

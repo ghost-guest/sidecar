@@ -1,5 +1,5 @@
 """[INPUT]: 依赖配置、索引、Router、客户端适配器与 LLM 编译档。
-[OUTPUT]: 提供 skr 命令行入口、route --explain 匹配证据、library compile 编译档与 refresh 校验兜底。
+[OUTPUT]: 提供 skr 命令行入口、route --explain 匹配证据、library compile 编译档、refresh 校验兜底与 status MCP 缓存诊断。
 [POS]: 命令分发层，协调 Sidecar 各运行入口。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 """
@@ -401,6 +401,30 @@ def cmd_stop(args) -> int:
     return 0
 
 
+def _mcp_cache_status(conn) -> dict:
+    ok: set[str] = set()
+    fallback: set[str] = set()
+    failed: set[str] = set()
+    for row in conn.execute("SELECT server, tools, ok FROM mcp_cache"):
+        server = str(row["server"] or "").rsplit("::", 1)[-1] or "-"
+        try:
+            tools = json.loads(row["tools"] or "[]")
+        except Exception:
+            tools = []
+        if row["ok"]:
+            ok.add(server)
+        elif tools:
+            fallback.add(server)
+        else:
+            failed.add(server)
+    return {
+        "servers": len(ok | fallback | failed),
+        "ok": sorted(ok),
+        "fallback": sorted(fallback),
+        "failed": sorted(failed),
+    }
+
+
 def cmd_status(args) -> int:
     info = daemon.read_daemon_info()
     health = daemon.daemon_health(info) if info else None
@@ -418,6 +442,7 @@ def cmd_status(args) -> int:
         "capabilities": caps,
         "tier": cfgmod.detect_tier(cfg),
         "llm_legacy_keys": cfgmod.legacy_llm_keys(cfg),
+        "mcp_cache": _mcp_cache_status(conn),
         "hooks": hooks,
         "hook": hk,
         "codex_hook": ck,
@@ -435,6 +460,9 @@ def cmd_status(args) -> int:
         print(f"tier:   {out['tier']}")
         legacy = out["llm_legacy_keys"]
         print(f"llm:    legacy keys {', '.join(legacy) if legacy else 'none'}")
+        mcp = out["mcp_cache"]
+        fallback = ", ".join(mcp["fallback"]) if mcp["fallback"] else "none"
+        print(f"mcp:    ok {len(mcp['ok'])}, fallback {fallback}, failed {len(mcp['failed'])}")
         for client, item in hooks.items():
             state = "healthy" if item["healthy"] else ", ".join(item["issues"]) or "installed"
             print(f"{client:12} {', '.join(item['events']) or '-'} ({state})")
