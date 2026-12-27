@@ -15,6 +15,7 @@ members:
   indexer.py: 版本化全文分块、FTS 和可选向量写入
   paths.py: 平台路径、能力源与进程入口
   policy.py: 提示预算、待加载状态与已加载技能决策
+  rerank.py: 可选 ColBERT 精排、并列组定序与模型安装
   retrieve.py: 范围块与正文 BM25 聚合、范围门控和评分证据
   router.py: 任务锚点、工作区隔离、候选缓存及反馈编排
   scan.py: Skill 全文读取、能力去重与 MCP 发现

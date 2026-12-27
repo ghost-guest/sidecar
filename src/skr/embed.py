@@ -137,10 +137,11 @@ def install_model(name: str, log=None) -> Path:
     log = log or (lambda *a: None)
     if name not in MODELS:
         raise SystemExit(f"unknown model: {name}. known: {', '.join(MODELS)}")
+    from .rerank import _download  # mirror-aware downloader (huggingface.co -> hf-mirror.com)
+
     spec = MODELS[name]
     d = model_dir_for(name)
     d.mkdir(parents=True, exist_ok=True)
-    base = f"https://huggingface.co/{spec['repo']}/resolve/main"
     for rel in spec["files"]:
         dest = d / ("model.onnx" if rel.endswith(".onnx") else Path(rel).name)
         legacy = d / Path(rel).name
@@ -148,17 +149,8 @@ def install_model(name: str, log=None) -> Path:
             legacy.replace(dest)
         if dest.exists() and dest.stat().st_size > 0:
             continue
-        url = f"{base}/{rel}"
-        log(f"downloading {url}")
-        tmp = dest.with_suffix(dest.suffix + ".part")
-        req = urllib.request.Request(url, headers={"User-Agent": "skr/0.1"})
-        with urllib.request.urlopen(req, timeout=120) as r, open(tmp, "wb") as f:
-            while True:
-                buf = r.read(1 << 20)
-                if not buf:
-                    break
-                f.write(buf)
-        tmp.replace(dest)
+        log(f"downloading {spec['repo']}/{rel}")
+        _download(f"{spec['repo']}/resolve/main/{rel}", dest, log=log)
     manifest = {
         "model": name,
         "dim": spec["dim"],

@@ -32,7 +32,9 @@ DEFAULTS: dict[str, Any] = {
     },
     "route": {
         "embed_model": "multilingual-e5-small",
-        "rerank": "auto",         # auto | off | llm
+        "rerank": "off",          # off | auto(装了就用) | colbert | llm
+        "rerank_margin": 0.02,    # 只有 top1/top2 分差小于此值才精排
+        "rerank_topk": 10,
         "llm_endpoint": "",
         "llm_model": "",
         "llm_timeout_ms": 2500,

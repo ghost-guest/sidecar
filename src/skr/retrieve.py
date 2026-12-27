@@ -286,4 +286,11 @@ def search(
                 "requirements": checks[cid],
             },
         })
+    try:  # optional精排：只在 top1/top2 分差小的模糊轮触发，见 rerank.py
+        from . import rerank
+
+        if rerank.enabled(cfg):
+            out = rerank.rerank_candidates(conn, prompt, out, cfg)
+    except Exception:
+        pass
     return out

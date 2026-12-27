@@ -600,6 +600,40 @@ class TempHome(unittest.TestCase):
         self.assertIn(rc, (0, 1))
 
 
+    # ------------------------------------------------------------------
+    def test_rerank_blend_reorders_ties_within_ten_percent(self):
+        from skr import rerank
+        cands = [
+            {"id": "a", "name": "a", "score": 0.80, "signals": {}},
+            {"id": "b", "name": "b", "score": 0.79, "signals": {}},
+        ]
+        out = rerank._blend(cands, [0.0, 10.0])
+        self.assertEqual([c["id"] for c in out], ["b", "a"])  # ColBERT wins the tie
+        self.assertAlmostEqual(out[0]["score"], 0.80, delta=2e-4)   # band leader keeps its value
+        self.assertAlmostEqual(out[1]["score"], 0.7999, delta=2e-4)
+        self.assertEqual(out[0]["signals"]["colbert"], 10.0)
+
+    def test_rerank_off_and_missing_model_never_fire(self):
+        from skr import rerank
+        cfg = dict(self.cfg)
+        cfg["route"] = dict(cfg.get("route") or {}, rerank="off")
+        self.assertFalse(rerank.enabled(cfg))
+        cfg["route"]["rerank"] = "auto"
+        self.assertFalse(rerank.enabled(cfg))  # model not installed in the temp home
+        cands = [{"id": "a", "score": 0.7, "signals": {}}, {"id": "b", "score": 0.7, "signals": {}}]
+        self.assertEqual([c["id"] for c in rerank.rerank_candidates(self.conn, "q", cands, cfg)], ["a", "b"])
+
+    def test_rerank_skips_when_top_gap_is_clear(self):
+        from skr import rerank
+        cands = [
+            {"id": "a", "name": "a", "score": 0.90, "signals": {}},
+            {"id": "b", "name": "b", "score": 0.60, "signals": {}},
+        ]
+        cfg = dict(self.cfg)
+        cfg["route"] = dict(cfg.get("route") or {}, rerank="colbert")
+        self.assertEqual([c["id"] for c in rerank.rerank_candidates(self.conn, "q", cands, cfg)], ["a", "b"])
+
+
 def conn_all(conn, sql):
     return [dict(r) for r in conn.execute(sql).fetchall()]
 

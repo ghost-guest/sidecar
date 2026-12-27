@@ -169,6 +169,11 @@ def cmd_doctor(args) -> int:
     if not hk["events"]:
         issues.append("claude hook not installed — run `skr install claude`")
 
+    from . import rerank as rerankmod
+    rerank_state = (f"{rerankmod.rerank_mode(cfg)}:"
+                    f"{'on' if rerankmod.enabled(cfg) else 'off'}"
+                    f"{'' if rerankmod.installed('answerai-colbert-small-v1') else ' (model missing)'}")
+
     tier = cfgmod.detect_tier(cfg)
     checks = {
         "version": VERSION,
@@ -182,13 +187,14 @@ def cmd_doctor(args) -> int:
         "daemon": bool(health),
         "hook_events": hk["events"],
         "wrapper": hk["wrapper_exists"],
+        "rerank": rerank_state,
         "issues": issues,
     }
     conn.close()
     if args.json:
         _print_json(checks)
     else:
-        for k in ("version", "python", "platform", "skr_home", "tier", "ram_gb", "capabilities", "generation", "daemon"):
+        for k in ("version", "python", "platform", "skr_home", "tier", "ram_gb", "capabilities", "generation", "daemon", "rerank"):
             print(f"{k:14} {checks[k]}")
         print(f"{'hook':14} {', '.join(hk['events']) or '-'}")
         print(f"{'issues':14} {'; '.join(issues) if issues else 'none'}")
@@ -312,13 +318,21 @@ def cmd_setup_vector(args) -> int:
 
 
 def cmd_models(args) -> int:
-    from . import embed
+    from . import embed, rerank
     if args.action == "list":
         for name, spec in embed.MODELS.items():
             inst = (paths.models_dir() / name.replace("/", "_") / "manifest.json").exists()
-            print(f"{name:24} ~{spec['size_mb']} MB  {'installed' if inst else 'not installed'}")
+            print(f"{name:26} ~{spec['size_mb']} MB  embed   {'installed' if inst else 'not installed'}")
+        for name, spec in rerank.MODELS.items():
+            print(f"{name:26} ~{spec['size_mb']} MB  rerank  {'installed' if rerank.installed(name) else 'not installed'}")
+        print(f"\nrerank mode: {rerank.rerank_mode(_cfg())} (route.rerank = auto | off | colbert | llm)")
         return 0
     if args.action == "install":
+        if args.name in rerank.MODELS:
+            d = rerank.install_model(args.name, log=print)
+            print(f"installed rerank {args.name} -> {d}")
+            print("no reindex needed; rerank starts on the next turn (route.rerank = auto)")
+            return 0
         name = args.name or str(cfgmod.get(_cfg(), "route.embed_model", "multilingual-e5-small"))
         d = embed.install_model(name, log=print)
         print(f"installed {name} -> {d}")

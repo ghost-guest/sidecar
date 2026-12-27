@@ -102,6 +102,29 @@ PYTHONPATH=src python tests/verify_runtime.py
 
 `--check` 检查明确标注的禁选技能及录制转换正例。`--strict` 对每条带 acceptable 的样本要求至少一个可接受技能出现在 inject 或 hint。acceptable 表示可选集合。所有正例也有通过断言，防止以全部拒绝通过检查。
 
+### 可选精排（ColBERT，默认关闭）
+
+`answerai-colbert-small-v1`（int8 34MB）可以接在检索末端做 MaxSim 重排。机制已验证可用，但**在当前评测集上没有测出收益**，所以默认 `off`：
+
+```sh
+skr models install answerai-colbert-small-v1   # 34MB，hf-mirror 兜底
+# ~/.skr/config.toml -> [route] rerank = "colbert"
+```
+
+- **只在模糊轮触发**：top1/top2 分差 ≥ `rerank_margin`（0.02）就跳过；top1 低于 `hint_threshold` 的"没命中"轮次也直接跳过。
+- **只重排并列组**：带宽内候选按 ColBERT 定序，分数只差 1e-4 一个名次，注入/提示阈值不受影响。
+- **不重建索引**：文档向量按能力懒加载并缓存（LRU 4000），无需 `skr index --embed`。
+- **lean 档不加载**：保持零标准库依赖。
+
+实测（本机 M1/16GB，269 条合成 golden，328 技能，gen 13 索引）：
+
+| | hit@1 | hit@3 | mrr | p50 |
+|---|---|---|---|---|
+| `rerank = "off"` | 0.818 | 0.844 | 0.835 | 59.5ms |
+| `rerank = "colbert"` | 0.818 | 0.844 | 0.835 | 76.7ms |
+
+精排触发的轮次热态约 75ms、首次约 590ms（含模型加载与正文编码）。指标一动没动，说明现有启发式（范围契约 + 概念门控）在这批合成查询上已经选对了 top1，ColBERT 的不同意见反而没有更好；合成样本由技能描述生成、只有 25 条中文，不代表真实分布。等你积累了真实 golden（`skr eval mine`）再开，用 `rerank_margin` / 阈值实测决定去留。
+
 评测样本区分真实用户请求与分析探针，共用已安装技能语料，尚无留出集准确率结论。`sunrise-context` 是静态拼接消融。`verify_runtime.py` 通过已安装 wrapper 连续发送两轮事件和模拟 Read 反馈，检查真实 daemon 的会话、sticky、隔离和资源，写入独立测试会话。回放覆盖事件链路，技能执行和业务 MCP 调用需另行实测。
 
 ## 命令
@@ -116,7 +139,7 @@ PYTHONPATH=src python tests/verify_runtime.py
 | `skr install codex` | 生成 Codex wrapper（`~/.skr/bin/skr-codex`） |
 | `skr load <id>` / `skr nope <id>` | 给路由打分（正/负反馈） |
 | `skr stats` | 索引与使用统计 |
-| `skr models list` / `skr models install` | 可选向量模型 |
+| `skr models list` / `skr models install` | 可选模型（向量 / ColBERT 精排） |
 | `skr setup-vector` | 建 `~/.skr/venv` 装向量依赖 |
 | `skr eval mine` / `skr eval run` | 从历史对话挖评测集 / 跑评测 |
 
@@ -144,7 +167,9 @@ hint_threshold = 0.55
 max_inject_skills = 2
 max_inject_tokens = 400
 drift_threshold = 0.35
-rerank = "auto"        # off 则永不做 LLM 裁决
+rerank = "auto"        # auto(装了 ColBERT 就用) | off | colbert | llm
+rerank_margin = 0.02   # top1/top2 分差小于此值才精排
+rerank_topk = 10
 llm_endpoint = ""      # 任何 OpenAI 兼容端点（可选）
 llm_model = ""
 
