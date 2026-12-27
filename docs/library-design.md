@@ -1,6 +1,6 @@
-# sidecar 图书馆架构（v3.2，已并入两轮独立评审 + 最终目标）
+# sidecar 图书馆架构（v3.3，已并入两轮独立评审 + 最终目标 + 第一刀实测）
 
-状态：草案（2026-12-27）。两层：**编译**（Skill/MCP → 图书馆）与 **匹配**（图书馆 → Skill/MCP）。
+状态：草案（2026-12-27）。v3.3 变更：按第一刀 golden v2 实测修正 §2 的 S1（卡片与正文 BM25 并存取 max）、G1 软门与 dispatcher 进 hint（见 §2 底部「第一刀实测修正」）。两层：**编译**（Skill/MCP → 图书馆）与 **匹配**（图书馆 → Skill/MCP）。
 约束：hook 每轮 ≤150ms；默认零 LLM、零向量、零原生依赖；Windows 可用；低配机可跑；新增技能自动纳入。
 
 ## 目标（最高判据，方案里的取舍都回到这三条）
@@ -146,17 +146,25 @@ max_requests = 0     # 0 = 不限；建议给批处理设上限
 
 | 编号 | 维度 | 形态 |
 |---|---|---|
-| S1 | 卡片词面 BM25（capability + utterances + 名字分词） | 语料内分位数归一化 0..1 |
-| S2 | 概念桥（中英概念词表 → 查询扩展，并入 S1） | 并入查询 |
-| S3 | 精确命中（技能名/别名/触发词，词边界） | 0.90 先验 |
-| G1 | 负向范围 | 硬门，否决式，不参与加权 |
-| G2 | 角色门：parent-gated 需父 active；subcommand 需显式调用；always-on 只提醒；dispatcher 不直接注入 | 硬门 |
+| S1 | 词面 BM25：卡片（capability + utterances + 名字/别名）+ 正文块（fts_chunk），各自转置信度后取 max | 语料内分位数归一化 0..1 |
+| S2 | 概念桥（中英概念词表 → 查询扩展，并入 S1） | 并入查询；只作先验，最多比 S1 高 +0.08 |
+| S3 | 精确命中（技能名/别名/触发词，词边界） | 0.90 先验；同分时字面命中 name 者优先于只命中 alias 者 |
+| G1 | 范围门：negative 否决；`missing_required_scope` 在「缺失项全是泛化 intent」且 S1 ≥ hint_threshold 时软放行（relaxed） | 硬门，否决式，不参与加权 |
+| G2 | 角色门：parent-gated 需父 active；subcommand 需显式调用；always-on 只提醒；dispatcher 只进 hint 不 inject | 硬门 |
 | S4 | prior 反馈 | 默认关；feedback ≥50 条后再议，且用 IPS 修正曝光偏差 |
 
 - 默认：`final = max(S1,S2,S3)`（过门后），不拟合权重。
 - 若用户坚持可加权总分：`final = gate(G1,G2) × Σ wᵢ·norm(Sᵢ)`，门永不参与加权；权重先验 `S3 ≥ S1 > S2`，仅 3 个自由参数，标签 <30 条时锁等权。
 - 阈值：留出集上保形风险控制选（误注入率 ≤5%）。
-- `skr route --explain` 输出各维得分、门控原因、证据字段；S1 需**替换**现有入口块 BM25，不是再叠一层（retrieve.py 只保留一条评分路径）。
+- `skr route --explain` 输出各维得分、门控原因、证据字段。
+
+### 第一刀实测修正（2026-12-27，golden v2 n=201）
+
+- **S1 不替换正文 BM25**：卡片单独 hit@1 0.557、正文块 0.627、两者取 max 0.637。卡片是图书馆入口（名字/别名/facets/将来的 utterances），正文块仍有承载信息 → 两条词面信号并存，`s1 = max(conf_card, conf_chunk)`，候选池取并集。
+- **G1 软门**：`missing_required_scope` 只在「缺失项全部是泛化 intent 概念（全库 ≥3 个技能要求同一概念：review/orchestrate/browser…）」且 `s1 ≥ hint_threshold` 时放行（trace 里 `effect=relaxed`）；domain/source/target 缺失、稀有 intent（prototype_keep/audit…）、否定/排除句、路由反馈、显式点了别的技能 → 仍硬拦。
+- **S2 只作先验**：`concept_eff = min(concept_conf, s1 + 0.08)`，概念分不能把词面高分的候选压下去。
+- **dispatcher 允许进 hint**（不 inject）——用户 2026-12-27 拍板；父门控子技能仍需父 active。
+- 实测：现行管线 hit@1 0.493 → **0.632**（hit@3 0.751、hit@5 0.781；dev 0.661 / holdout 0.588）；裸 BM25 0.627；对抗：兄弟 6/6、跨前缀 4/4、别名 5/6、父门控 0/4（`ctf-sandbox` vs `ctf-sandbox-orchestrator` 入口标注待定）；40 条 `competition-*` 零误注入。
 
 ## 3. 数据模型
 

@@ -144,6 +144,36 @@ def _exact_matches(prompt: str, caps: dict[str, dict[str, Any]]) -> set[str]:
     }
 
 
+def _exact_hits(prompt: str, caps: dict[str, dict[str, Any]]) -> dict[str, list[str]]:
+    """Like _exact_matches, but keeps the matched terms and drops nested ones.
+
+    "走一遍 do-it-tdd 流程" also contains the alias "tdd", which would give
+    test-driven-development the same 0.90 exact score as the skill the prompt
+    actually names. The longest literal match wins; a shorter term fully
+    contained in another skill's matched term no longer counts as exact.
+    """
+    hits: dict[str, list[str]] = {}
+    for cid, meta in caps.items():
+        matched = [term for term in _exact_terms(cid, meta) if _contains_exact(prompt, term)]
+        if matched:
+            hits[cid] = matched
+    every = [textutil.norm(term).strip() for terms in hits.values() for term in terms]
+    out: dict[str, list[str]] = {}
+    for cid, terms in hits.items():
+        kept = [
+            term
+            for term in terms
+            if not any(
+                other != textutil.norm(term).strip()
+                and textutil.norm(term).strip() in other
+                for other in every
+            )
+        ]
+        if kept:
+            out[cid] = kept
+    return out
+
+
 def _active_ids(active: dict[str, Any] | set[str] | list[str] | tuple[str, ...] | None) -> set[str]:
     if active is None:
         return set()
@@ -429,16 +459,22 @@ def search_explain(
     except sqlite3.Error:
         n_docs = 328
     cal = max(0.5, cal * math.log(max(2, n_docs) + 1) / math.log(329))
+    soft_bar = float((cfg.get("route") or {}).get("hint_threshold", 0.55))
     use_cards = _fts_card_ready(conn)
-    if use_cards:
-        bm25 = bm25_search_cards(conn, prompt, limit=max(240, int(limit)))
-    else:
-        bm25 = bm25_search(conn, prompt, limit=240)
+    # Two lexical signals, kept separate on purpose: the compiled card is the
+    # library entry (name + aliases + capability + facets + utterances), the
+    # chunk index still supplies the body text. Measured on golden v2: cards
+    # alone hit@1 0.557, chunks alone 0.627, max(conf) 0.637 -- body text is
+    # still load-bearing, so the card adds to it instead of replacing it.
+    bm25 = bm25_search(conn, prompt, limit=240)
+    card = bm25_search_cards(conn, prompt, limit=max(240, int(limit))) if use_cards else []
     vec = vector_search(conn, embedder, prompt, limit=40) if embedder is not None else []
 
-    fused = rrf_fuse([bm25, vec]) if (bm25 or vec) else {}
+    lists = [lst for lst in (bm25, card, vec) if lst]
+    fused = rrf_fuse(lists) if lists else {}
     caps = _load_capabilities(conn, columns)
-    exact_matches = _exact_matches(prompt, caps)
+    exact_hits = _exact_hits(prompt, caps)
+    exact_matches = set(exact_hits)
     candidate_ids = list(fused.keys())
     for cid in sorted(exact_matches):
         if cid not in fused:
@@ -446,7 +482,7 @@ def search_explain(
 
     trace_data: dict[str, Any] = {
         "prompt": prompt,
-        "bm25_source": "fts_card" if use_cards else "fts_chunk",
+        "bm25_source": "fts_card+fts_chunk" if use_cards else "fts_chunk",
         "active": sorted(_active_ids(active)),
         "calibration": round(cal, 4),
         "candidates": [],
@@ -455,6 +491,7 @@ def search_explain(
         return [], trace_data
 
     bm25_map = dict(bm25)
+    card_map = dict(card)
     vec_map = dict(vec)
     # prior (EMA feedback) boosts/suppresses a capability by up to ±15%
     try:
@@ -489,6 +526,16 @@ def search_explain(
         concept for concept, count in primary_freq.items()
         if count > max(6.0, 0.065 * max(1, sum(1 for item in contracts.values() if item)))
     }
+    # How many skills *require* each intent concept. Generic ones (review,
+    # orchestrate, browser...) are noisy detectors and may be relaxed; rare ones
+    # (prototype_keep, audit...) are the skill's discriminator and stay hard.
+    requirement_freq = collections.Counter(
+        req.get("concept")
+        for contract in contracts.values()
+        for req in contract.get("requirements", [])
+        if req.get("concept")
+    )
+    GENERIC_INTENT_MIN = 3
     scopes: dict[str, set[str]] = {}
     try:
         for row in conn.execute(
@@ -535,6 +582,7 @@ def search_explain(
     trace_items: list[dict[str, Any]] = []
     active_ids = _active_ids(active)
     scored: list[tuple[str, float]] = []
+    name_exact_map: dict[str, bool] = {}
     for cid in candidate_ids:
         meta = caps.get(cid)
         if not meta:
@@ -542,7 +590,9 @@ def search_explain(
         name = str(meta.get("name") or cid.split(":")[-1])
         role = str(meta.get("role") or "direct")
         contract = contracts.get(cid, {})
-        conf_b = _bm25_conf(bm25_map.get(cid, 0.0), cal)
+        conf_chunk = _bm25_conf(bm25_map.get(cid, 0.0), cal)
+        conf_card = _bm25_conf(card_map.get(cid, 0.0), cal)
+        conf_b = max(conf_chunk, conf_card)
         conf_v = _vec_conf(vec_map[cid]) if cid in vec_map else 0.0
         scope = scopes.get(cid, set())
         overlap = len(scope_hits.get(cid, []))
@@ -552,15 +602,7 @@ def search_explain(
         if not explicit and name.endswith("-any"):
             explicit = scopeutil.invoked(prompt, name[:-4])
         exact_match = cid in exact_matches
-        matched_exact_terms = (
-            [
-                term
-                for term in _exact_terms(cid, meta)
-                if _contains_exact(prompt, term)
-            ]
-            if exact_match
-            else []
-        )
+        matched_exact_terms = exact_hits.get(cid, [])
         role_explicit = bool(role == "subcommand" and _subcommand_explicit(prompt, meta))
         specific_terms = sorted(scope, key=lambda t: (frequency[t], t))[:max(1, len(scope) // 2)]
         specific_hit = bool(set(scope_hits.get(cid, [])) & set(specific_terms))
@@ -602,14 +644,38 @@ def search_explain(
             or literal_match
             or (requirement_hit and bool(matched_primary))
         )
-        if use_cards and cid in bm25_map and not (
+        if use_cards and (cid in card_map or cid in bm25_map) and not (
             contract.get("broad_coding") and not broad_gate
         ):
             scope_evidence = True
-        scope_ok = scope_evidence and reason is None
+        # Soft scope gate: a lexical hit that already reaches the hint band on
+        # its own may pass a *missing* requirement, but only when every missing
+        # item is a generic intent concept (review/orchestrate/browser...). A
+        # missing domain/source/target stays hard, and so does a rare intent
+        # that is the skill's discriminator (prototype_keep, audit...).
+        # Negation, explicit exclusion, routing feedback and another commanded
+        # skill still reject.
+        unmatched = [
+            req
+            for req, chk in zip(contract.get("requirements", []), checks.get(cid, []))
+            if not chk["matched"] and not chk["offline_matched"]
+        ]
+        generic_intent_only = bool(unmatched) and all(
+            req.get("kind") == "intent"
+            and requirement_freq.get(req.get("concept") or "", 0) >= GENERIC_INTENT_MIN
+            for req in unmatched
+        )
+        soft_scope = bool(
+            reason == "missing_required_scope"
+            and use_cards
+            and conf_b >= soft_bar
+            and generic_intent_only
+        )
+        scope_ok = scope_evidence and (reason is None or soft_scope)
         if commanded and cid not in commanded:
             scope_ok = False
             reason = "explicit_other_skill"
+            soft_scope = False
         if not scope_ok and reason is None:
             reason = 'insufficient_scope_overlap'
         reasons[cid] = reason
@@ -642,6 +708,15 @@ def search_explain(
                 + 0.02 * min(2, requirement_count)
                 + 0.04 * ratio,
             )
+        # A literal hit on the skill's own name breaks ties against a hit
+        # through an alias (the tdd alias group maps three names onto each
+        # other; "走一遍 do-it-tdd 流程" must pick do-it-tdd, not
+        # test-driven-development).
+        name_exact = any(
+            textutil.norm(term).strip() == textutil.norm(name).strip()
+            for term in matched_exact_terms
+        )
+        name_exact_map[cid] = name_exact
         if exact_match or role_explicit:
             exact_conf = 0.90
         elif explicit:
@@ -649,7 +724,11 @@ def search_explain(
         else:
             exact_conf = 0.0
         role_gate = _role_gate(meta, prompt, active_ids, caps)
-        conf = max(conf_b, conf_v, concept_conf, exact_conf)
+        # The concept layer is a prior, not evidence: it may lift a candidate at
+        # most +0.08 above its lexical confidence, so a strong BM25 hit is not
+        # outranked by a concept-only match (golden v2 hit@1 0.612 -> 0.627).
+        concept_eff = min(concept_conf, conf_b + 0.08)
+        conf = max(conf_b, conf_v, concept_eff, exact_conf)
         if not scope_ok or role_gate["block"]:
             conf = 0.0
         if prior.get(cid):
@@ -660,7 +739,7 @@ def search_explain(
                 "name": "G1",
                 "rule": "scope",
                 "reason": reason,
-                "effect": "reject",
+                "effect": "relaxed" if soft_scope else "reject",
             })
         if role_gate["reason"]:
             gates.append({
@@ -678,15 +757,19 @@ def search_explain(
             "s2": round(concept_conf, 4),
             "s3": round(exact_conf, 4),
             "vector": round(conf_v, 4) if cid in vec_map else None,
-            "score_before_gate": round(max(conf_b, conf_v, concept_conf, exact_conf), 4),
+            "score_before_gate": round(max(conf_b, conf_v, concept_eff, exact_conf), 4),
             "final": round(conf, 4),
             "injectable": bool(role_gate["inject"]),
             "candidate": not role_gate["block"],
-            "rejected": reason,
+            "rejected": None if soft_scope else reason,
+            "soft_pass": soft_scope,
             "gates": gates,
             "gate": gates[0]["reason"] if gates else None,
             "signals": {
                 "bm25": round(bm25_map.get(cid, 0.0), 3),
+                "card_bm25": round(card_map.get(cid, 0.0), 3),
+                "conf_chunk": round(conf_chunk, 4),
+                "conf_card": round(conf_card, 4),
                 "cos": round(vec_map.get(cid, 0.0), 4) if cid in vec_map else None,
                 "rrf": round(fused.get(cid, 0.0), 5),
                 "scope_hits": scope_hits.get(cid, []),
@@ -699,12 +782,13 @@ def search_explain(
         if not role_gate["block"]:
             scored.append((cid, conf))
 
-    scored.sort(key=lambda kv: kv[1], reverse=True)
+    scored.sort(key=lambda kv: (kv[1], name_exact_map.get(kv[0], False)), reverse=True)
     scored = scored[:limit]
     trace_items.sort(
         key=lambda item: (
             item["final"],
             item["score_before_gate"],
+            bool(name_exact_map.get(item["id"], False)),
             item["s1"],
             item["s2"],
             item["s3"],
@@ -783,6 +867,7 @@ def search_explain(
                 key=lambda item: (
                     item["final"],
                     item["score_before_gate"],
+                    bool(name_exact_map.get(item["id"], False)),
                     item["s1"],
                     item["s2"],
                     item["s3"],

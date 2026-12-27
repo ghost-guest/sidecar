@@ -169,6 +169,7 @@ def cmd_route(args) -> int:
             gates = item.get("gates") or []
             gate_text = ", ".join(
                 f"{gate.get('name')}:{gate.get('reason')}"
+                + ("~relaxed" if gate.get("effect") == "relaxed" else "")
                 for gate in gates
             ) or "-"
             print(

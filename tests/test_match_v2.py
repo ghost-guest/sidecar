@@ -138,7 +138,7 @@ class MatchV2Test(unittest.TestCase):
     def _trace_entry(self, trace: dict, cid: str) -> dict:
         return next(item for item in trace["candidates"] if item["id"] == cid)
 
-    def test_fts_card_hit_replaces_legacy_chunk_bm25(self):
+    def test_card_and_chunk_bm25_both_feed_candidates(self):
         self._add_cap("skill:card", "card-hit", "unique card marker alpha beta")
         self._add_cap("skill:bg-one", "bg-one", "background filler one")
         self._add_cap("skill:bg-two", "bg-two", "background filler two")
@@ -161,13 +161,18 @@ class MatchV2Test(unittest.TestCase):
         )
 
         ids = {c["id"] for c in cands}
+        # Card BM25 is the library entry signal, chunk BM25 still supplies the
+        # body text: both feed the candidate pool and s1 takes the max.
         self.assertIn("skill:card", ids)
-        self.assertNotIn("skill:chunk", ids)
+        self.assertIn("skill:chunk", ids)
         self.assertEqual(cards[0][0], "skill:card")
-        self.assertEqual(trace["bm25_source"], "fts_card")
+        self.assertEqual(trace["bm25_source"], "fts_card+fts_chunk")
         entry = self._trace_entry(trace, "skill:card")
         self.assertGreater(entry["s1"], 0.0)
         self.assertGreater(entry["final"], 0.0)
+        chunk_entry = self._trace_entry(trace, "skill:chunk")
+        self.assertEqual(chunk_entry["signals"]["conf_card"], 0.0)
+        self.assertGreaterEqual(chunk_entry["signals"]["conf_chunk"], 0.0)
 
     def test_missing_or_empty_fts_card_falls_back_to_legacy_bm25(self):
         self._add_cap("skill:legacy", "legacy-fallback", card_text=None, index_card=False)
@@ -414,6 +419,87 @@ class MatchV2Test(unittest.TestCase):
         self.assertEqual(entry["final"], 0.0)
         self.assertIn("excluded_scope", json.dumps(entry["gates"]))
         self.assertIn("G1", json.dumps(entry["gates"]))
+
+    def _add_contract(self, cid: str, requirements: list[dict]) -> None:
+        contract = {
+            "primary": [],
+            "requirements": [
+                {
+                    "kind": req["kind"],
+                    "any": req.get("any", []),
+                    "concept": req.get("concept"),
+                    "evidence": {"role": "positive", "line": 1, "section": "", "text": "test"},
+                }
+                for req in requirements
+            ],
+            "evidence": [],
+            "offline_inputs": [],
+        }
+        self.conn.execute(
+            "INSERT OR REPLACE INTO scope_contract(cap_id, contract) VALUES (?, ?)",
+            (cid, json.dumps(contract, ensure_ascii=False)),
+        )
+        self.conn.commit()
+
+    def test_soft_scope_relaxes_missing_generic_intent_on_lexical_hit(self):
+        for i in range(3):
+            self._add_cap(f"skill:peer{i}", f"peer-{i}", f"peer filler {i}")
+            self._add_contract(f"skill:peer{i}", [{"kind": "intent", "concept": "review"}])
+        self._add_cap("skill:target", "target-skill", "alpha beta gamma delta")
+        self._add_contract("skill:target", [{"kind": "intent", "concept": "review"}])
+
+        cands, trace = retrieve.search_explain(
+            self.conn, "alpha beta gamma delta", self.cfg
+        )
+        entry = self._trace_entry(trace, "skill:target")
+        self.assertGreater(entry["final"], 0.0)
+        self.assertTrue(entry["soft_pass"])
+        self.assertIsNone(entry["rejected"])
+        self.assertIn("relaxed", json.dumps(entry["gates"]))
+
+    def test_soft_scope_keeps_domain_requirement_hard(self):
+        self._add_cap("skill:domain", "domain-skill", "alpha beta gamma delta")
+        self._add_contract("skill:domain", [{"kind": "domain", "any": ["CedarCloud"]}])
+
+        cands, trace = retrieve.search_explain(
+            self.conn, "alpha beta gamma delta", self.cfg
+        )
+        entry = self._trace_entry(trace, "skill:domain")
+        self.assertEqual(entry["final"], 0.0)
+        self.assertFalse(entry["soft_pass"])
+        self.assertIn("missing_required_scope", json.dumps(entry["gates"]))
+
+    def test_soft_scope_keeps_rare_intent_hard(self):
+        self._add_cap("skill:rare", "rare-skill", "alpha beta gamma delta")
+        self._add_contract("skill:rare", [{"kind": "intent", "concept": "prototype_keep"}])
+
+        cands, trace = retrieve.search_explain(
+            self.conn, "alpha beta gamma delta", self.cfg
+        )
+        entry = self._trace_entry(trace, "skill:rare")
+        self.assertEqual(entry["final"], 0.0)
+        self.assertFalse(entry["soft_pass"])
+        self.assertIn("missing_required_scope", json.dumps(entry["gates"]))
+
+    def test_name_exact_beats_alias_exact_on_tie(self):
+        self._add_cap(
+            "skill:tdd-a",
+            "test-driven-development",
+            "alpha beta gamma",
+            aliases=["tdd", "do-it-tdd"],
+        )
+        self._add_cap(
+            "skill:tdd-b",
+            "do-it-tdd",
+            "alpha beta gamma",
+            aliases=["tdd", "test-driven-development"],
+        )
+
+        cands, trace = retrieve.search_explain(
+            self.conn, "走一遍 do-it-tdd 流程", self.cfg
+        )
+        self.assertEqual(cands[0]["name"], "do-it-tdd")
+        self.assertTrue(self._trace_entry(trace, "skill:tdd-b")["s3"] > 0.0)
 
     def test_router_and_cli_explain_expose_dimensions_and_gates(self):
         self._add_cap("skill:explain", "explain-skill", "explain trace unique phrase")
