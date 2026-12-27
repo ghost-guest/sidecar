@@ -1049,6 +1049,64 @@ class TempHome(unittest.TestCase):
         finally:
             conn.close()
 
+    def test_refresh_restores_backup_when_mcp_tools_drop_to_zero(self):
+        import contextlib
+        import io
+        from unittest import mock
+        from skr import cli
+
+        indexer.build(self.conn, self.cfg, force=True)
+        self.conn.execute("UPDATE capability SET kind='mcp_tool' WHERE id='skill:excel-helper'")
+        self.conn.commit()
+        before = db.generation(self.conn)
+
+        def drop_mcp(conn, cfg, **kwargs):
+            conn.execute("UPDATE capability SET enabled=0 WHERE kind='mcp_tool'")
+            conn.execute("UPDATE meta SET v='999' WHERE k='generation'")
+            conn.commit()
+            return {
+                "changed": True,
+                "generation": 999,
+                "skills": 3,
+                "mcp_tools": 0,
+                "changed_cards": 1,
+                "total": 2,
+            }
+
+        buf = io.StringIO()
+        with mock.patch.object(indexer, "build", side_effect=drop_mcp):
+            with contextlib.redirect_stdout(buf):
+                rc = cli.main(["refresh", "--json"])
+        self.assertEqual(rc, 1)
+        out = json.loads(buf.getvalue())
+        self.assertFalse(out["ok"])
+        self.assertTrue(out["restored"])
+        self.assertIn("MCP tools dropped to zero", out["error"])
+        conn = db.connect()
+        try:
+            self.assertEqual(db.generation(conn), before)
+            self.assertEqual(
+                conn.execute(
+                    "SELECT COUNT(*) FROM capability WHERE kind='mcp_tool' AND enabled=1"
+                ).fetchone()[0],
+                1,
+            )
+        finally:
+            conn.close()
+
+    def test_scan_mcp_keeps_cached_tools_on_probe_failure(self):
+        from unittest import mock
+
+        old = [{"name": "old_tool", "description": "Keep me."}]
+        cache = {"demo-key": {"tools": old, "ok": True, "updated": 0}}
+        servers = {"demo": {"key": "demo-key", "command": "demo"}}
+        with mock.patch.object(scan, "load_mcp_servers", return_value=servers):
+            with mock.patch.object(scan, "probe_mcp_server", return_value=(False, [])):
+                cards = scan.scan_mcp([], timeout=0.01, cache=cache)
+        self.assertEqual([c.name for c in cards], ["demo:old_tool"])
+        self.assertFalse(cache["demo-key"]["ok"])
+        self.assertEqual(cache["demo-key"]["tools"], old)
+
     def test_stats_and_doctor_runnable(self):
         indexer.build(self.conn, self.cfg, force=True)
         from skr import cli

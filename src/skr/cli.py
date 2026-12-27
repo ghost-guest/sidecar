@@ -119,12 +119,18 @@ def cmd_refresh(args) -> int:
     backup = p.with_name(p.name + ".refresh-bak")
     had_db = p.exists()
     before = 0
+    before_mcp = 0
     if had_db:
         try:
             _backup_db(p, backup)
             conn = db.connect()
             try:
                 before = db.generation(conn)
+                before_mcp = int(
+                    conn.execute(
+                        "SELECT COUNT(*) FROM capability WHERE kind='mcp_tool' AND enabled=1"
+                    ).fetchone()[0]
+                )
             finally:
                 conn.close()
         except Exception as exc:
@@ -150,6 +156,11 @@ def cmd_refresh(args) -> int:
             after = db.generation(conn)
             integrity = conn.execute("PRAGMA integrity_check").fetchone()[0]
             total = int(conn.execute("SELECT COUNT(*) FROM capability WHERE enabled=1").fetchone()[0])
+            after_mcp = int(
+                conn.execute(
+                    "SELECT COUNT(*) FROM capability WHERE kind='mcp_tool' AND enabled=1"
+                ).fetchone()[0]
+            )
         finally:
             conn.close()
         errors = []
@@ -159,6 +170,13 @@ def cmd_refresh(args) -> int:
             errors.append("generation mismatch between build result and database")
         if integrity != "ok":
             errors.append(f"integrity_check failed: {integrity}")
+        if (
+            before_mcp > 0
+            and after_mcp == 0
+            and not getattr(args, "no_mcp", False)
+            and not getattr(args, "allow_mcp_drop", False)
+        ):
+            errors.append(f"MCP tools dropped to zero (before {before_mcp})")
         if not getattr(args, "allow_empty", False) and (
             int(stats.get("skills") or 0) <= 0 or total <= 0
         ):
@@ -208,6 +226,8 @@ def cmd_refresh(args) -> int:
         "after": after,
         "skills": int(stats.get("skills") or 0),
         "mcp_tools": int(stats.get("mcp_tools") or 0),
+        "mcp_before": before_mcp,
+        "mcp_after": after_mcp,
         "changed_cards": int(stats.get("changed_cards") or 0),
         "total": total,
         "ms": int((time.time() - t0) * 1000),
@@ -739,6 +759,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--no-mcp", action="store_true")
     sp.add_argument("--json", action="store_true")
     sp.add_argument("--allow-empty", action="store_true", help="allow an empty skill corpus")
+    sp.add_argument("--allow-mcp-drop", action="store_true", help="allow MCP tools to drop to zero")
     sp.set_defaults(func=cmd_refresh)
 
     sp = sub.add_parser("library", help="compile skill/MCP cards into the library")

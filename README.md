@@ -135,7 +135,7 @@ skr models install answerai-colbert-small-v1   # 34MB，hf-mirror 兜底
 | 命令 | 作用 |
 |---|---|
 | `skr index [--force] [--embed] [--no-mcp]` | 建/更新索引 |
-| `skr refresh [--json] [--no-mcp]` | 强制重建索引，核对 generation 与完整性；失败自动恢复旧索引 |
+| `skr refresh [--json] [--no-mcp] [--allow-mcp-drop]` | 强制重建索引，核对 generation 与完整性；MCP 掉零时自动恢复旧索引 |
 | `skr library [build\|export\|stats] [--only changed\|all] [--json]` | 编译/导出技能与 MCP 规则卡 |
 | `skr route "你好"` | 看一条 prompt 会命中什么（调试用） |
 | `skr ensure` / `skr stop` | 启动 / 停止 daemon |
@@ -151,7 +151,7 @@ skr models install answerai-colbert-small-v1   # 34MB，hf-mirror 兜底
 
 没有安装 `skr` 到 PATH 时，用 `./bin/skr`（macOS/Linux）或 `bin\skr.cmd`（Windows）。
 
-技能库更新后固定执行 `skr refresh`。它先备份当前索引，再强制重建并核对 generation 增长、数据库完整性和非空能力集；校验失败会自动恢复备份，恢复失败时保留 `index.db.refresh-bak` 并返回非零。空语料环境可显式加 `--allow-empty`。
+技能库更新后固定执行 `skr refresh`。它先备份当前索引，再强制重建并核对 generation 增长、数据库完整性和非空能力集；MCP 工具从有到零时按异常处理并恢复旧索引，确需清空时加 `--allow-mcp-drop`。校验失败会自动恢复备份，恢复失败时保留 `index.db.refresh-bak` 并返回非零。空语料环境可显式加 `--allow-empty`。
 
 ## 三档足迹（低配机器友好）
 

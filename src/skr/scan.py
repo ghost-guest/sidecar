@@ -1,5 +1,5 @@
 """[INPUT]: 依赖 SKILL.md、MCP 配置及标准库。
-[OUTPUT]: 提供能力卡和完整 Skill 分块。
+[OUTPUT]: 提供能力卡、完整 Skill 分块与 MCP 探测结果。
 [POS]: 发现层，为 indexer 提供统一能力表示。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 """
@@ -244,15 +244,15 @@ def load_mcp_servers(config_paths: list[Path]) -> dict[str, dict]:
     return servers
 
 
-def probe_mcp_server(entry: dict, timeout: float = 3.0) -> list[dict]:
+def probe_mcp_server(entry: dict, timeout: float = 3.0) -> tuple[bool, list[dict]]:
     """Minimal stdio JSON-RPC client: initialize -> tools/list."""
     cmd = entry.get("command") or ""
     if not cmd:
-        return []
+        return False, []
     argv = [cmd] + [str(a) for a in entry.get("args", [])]
     env = os.environ.copy()
     env.update({str(k): str(v) for k, v in (entry.get("env") or {}).items()})
-    box: dict = {"tools": []}
+    box: dict = {"tools": [], "ok": False}
 
     try:
         proc = subprocess.Popen(
@@ -267,7 +267,7 @@ def probe_mcp_server(entry: dict, timeout: float = 3.0) -> list[dict]:
             **paths.no_window_flags(),
         )
     except Exception:
-        return []
+        return False, []
 
     def reader() -> None:
         try:
@@ -300,6 +300,7 @@ def probe_mcp_server(entry: dict, timeout: float = 3.0) -> list[dict]:
                     tools = (msg.get("result") or {}).get("tools") or []
                     if isinstance(tools, list):
                         box["tools"] = tools
+                        box["ok"] = True
                     break
         except Exception:
             pass
@@ -311,7 +312,7 @@ def probe_mcp_server(entry: dict, timeout: float = 3.0) -> list[dict]:
         proc.kill()
     except Exception:
         pass
-    return box["tools"]
+    return bool(box["ok"]), box["tools"]
 
 
 def card_from_mcp_tool(server: str, tool: dict, priority: int = 20) -> Card | None:
@@ -392,12 +393,19 @@ def scan_mcp(
             futs = {pool.submit(probe_mcp_server, entry, timeout): (server, entry) for server, entry in todo}
             for fut, (server, entry) in futs.items():
                 try:
-                    tools = fut.result(timeout=timeout + 1.5) or []
+                    ok, tools = fut.result(timeout=timeout + 1.5)
                 except Exception:
-                    tools = []
+                    ok, tools = False, []
+                prev = (cache or {}).get(entry["key"]) or {}
+                if not ok and prev.get("tools"):
+                    tools = prev.get("tools") or []
                 results[server] = tools
                 if cache is not None:
-                    cache[entry["key"]] = {"tools": tools, "ok": bool(tools), "updated": now}
+                    cache[entry["key"]] = {
+                        "tools": tools,
+                        "ok": bool(ok and tools),
+                        "updated": now,
+                    }
 
     for server, tools in results.items():
         for tool in tools:
