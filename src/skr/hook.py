@@ -119,6 +119,13 @@ def handle_payload(payload: dict, state=None) -> dict:
 
 
 def run_cli(event: str = "auto") -> int:
+    # Windows consoles default to cp936/cp1252: the hook JSON is UTF-8 both ways
+    # (the .cmd wrapper also passes -X utf8; this keeps direct calls safe).
+    for stream in (sys.stdin, sys.stdout):
+        try:
+            stream.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
     try:
         raw = sys.stdin.read()
         payload = json.loads(raw) if raw.strip() else {}

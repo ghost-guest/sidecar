@@ -79,7 +79,7 @@
 
 ## M6 跨平台与发布
 
-- [ ] **T6.1 Windows 实机验收**（1d）`install.ps1`、`.cmd` hook、路径含空格/中文、无 Git Bash、无 admin；`skr doctor` 全绿。
+- [ ] **T6.1 Windows 实机验收**（1d）`install.ps1`、`.cmd` hook、路径含空格/中文、无 Git Bash、无 admin；`skr doctor` 全绿。（2026-12-27 静态部分已过：`tests/test_windows_wrappers.py` 2 条跨平台单测 + hook stdin/stdout UTF-8 reconfigure；真机清单见 `docs/windows-verification.md`，待在公司 Windows 上照单跑）
 - [ ] **T6.2 文档**（0.5d）README / PLAN / `docs/library-design.md` / 本 To-do 更新；写明未采用的方案与否决理由（向量、ColBERT、7 维加权）。
 - [ ] **T6.3 发布**（0.25d）打 tag `v0.2.0`，推送 GitHub（`ghost-guest/sidecar`）。
 
