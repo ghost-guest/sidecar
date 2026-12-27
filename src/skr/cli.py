@@ -247,16 +247,19 @@ def cmd_status(args) -> int:
     ck = adapters.codex_hook_status()
     ok = adapters.openbitfun_hook_status()
     hooks = adapters.hook_statuses()
+    cfg = _cfg()
     out = {
         "daemon": health or {"running": False},
         "generation": db.generation(conn),
         "capabilities": caps,
-        "tier": cfgmod.detect_tier(_cfg()),
+        "tier": cfgmod.detect_tier(cfg),
+        "llm_legacy_keys": cfgmod.legacy_llm_keys(cfg),
         "hooks": hooks,
         "hook": hk,
         "codex_hook": ck,
         "openbitfun_hook": ok,
     }
+    conn.close()
     if args.json:
         _print_json(out)
     else:
@@ -266,6 +269,8 @@ def cmd_status(args) -> int:
             print("daemon: down")
         print(f"index:  gen {out['generation']}, {caps} capabilities")
         print(f"tier:   {out['tier']}")
+        legacy = out["llm_legacy_keys"]
+        print(f"llm:    legacy keys {', '.join(legacy) if legacy else 'none'}")
         for client, item in hooks.items():
             state = "healthy" if item["healthy"] else ", ".join(item["issues"]) or "installed"
             print(f"{client:12} {', '.join(item['events']) or '-'} ({state})")
@@ -312,6 +317,16 @@ def cmd_doctor(args) -> int:
                     f"{'' if rerankmod.installed('answerai-colbert-small-v1') else ' (model missing)'}")
 
     from . import llm as llmmod
+    legacy = cfgmod.legacy_llm_keys(cfg)
+    fixed: list[str] = []
+    if legacy and getattr(args, "fix", False):
+        try:
+            res = cfgmod.migrate_legacy_llm()
+            fixed = list(res.get("migrated") or [])
+            cfg = _cfg()
+            legacy = cfgmod.legacy_llm_keys(cfg)
+        except Exception as exc:
+            issues.append(f"config migration failed: {exc}")
     provider = llmmod.resolve(cfg)
     if provider.configured:
         llm_state = f"{provider.source}:{provider.host}/{provider.api}"
@@ -319,7 +334,6 @@ def cmd_doctor(args) -> int:
             llm_state += " (no key)"
     else:
         llm_state = f"off ({provider.reason or provider.source})"
-    legacy = cfgmod.legacy_llm_keys(cfg)
     if legacy:
         issues.append(
             f"{', '.join(legacy)} 已废弃 — 改成 [llm] endpoint/model/timeout_ms"
@@ -341,6 +355,7 @@ def cmd_doctor(args) -> int:
         "rerank": rerank_state,
         "llm": llm_state,
         "llm_legacy_keys": legacy,
+        "fixed": fixed,
         "hooks": hooks,
         "codex_hook_events": ck["events"],
         "codex_hook_trusted": ck["trusted"],
@@ -358,6 +373,8 @@ def cmd_doctor(args) -> int:
         for client, item in hooks.items():
             state = "healthy" if item["healthy"] else ", ".join(item["issues"]) or "installed"
             print(f"{client:14} {', '.join(item['events']) or '-'} ({state})")
+        if fixed:
+            print(f"{'fixed':14} {', '.join(fixed)}")
         print(f"{'issues':14} {'; '.join(issues) if issues else 'none'}")
     return 0 if not issues else 1
 
@@ -615,6 +632,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("doctor", help="self-check")
     sp.add_argument("--json", action="store_true")
+    sp.add_argument("--fix", action="store_true", help="migrate deprecated config keys")
     sp.set_defaults(func=cmd_doctor)
 
     sp = sub.add_parser("hook", help="hook entry point (reads stdin)")

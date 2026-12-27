@@ -138,7 +138,7 @@ skr models install answerai-colbert-small-v1   # 34MB，hf-mirror 兜底
 | `skr library [build\|export\|stats] [--only changed\|all] [--json]` | 编译/导出技能与 MCP 规则卡 |
 | `skr route "你好"` | 看一条 prompt 会命中什么（调试用） |
 | `skr ensure` / `skr stop` | 启动 / 停止 daemon |
-| `skr status` / `skr doctor` | 状态 / 自检 |
+| `skr status` / `skr doctor` | 状态 / 自检（`doctor --fix` 迁移旧 `route.llm_*` 配置键） |
 | `skr install claude` / `skr uninstall claude` | 装卸 Claude Code hook（会先备份 settings.json） |
 | `skr install openbitfun` / `skr uninstall openbitfun` | 装卸 OpenBitFun 用户级 hooks（备份 hooks.json，替换旧 skr-hook-claude 接入） |
 | `skr install codex` / `skr uninstall codex` | 安装 Codex hooks + trust，并生成 `~/.skr/bin/skr-codex` wrapper |

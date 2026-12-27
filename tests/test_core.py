@@ -917,6 +917,72 @@ class TempHome(unittest.TestCase):
         self.assertEqual(self.conn.execute("SELECT count(*) FROM scope_contract").fetchone()[0], 3)
         self.assertEqual(session.load(self.conn, "survives")["task_anchor"], "table")
 
+    def test_legacy_llm_status_and_doctor_fix(self):
+        import contextlib
+        import io
+        from skr import cli
+
+        p = paths.config_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(
+            "# keep comment\n"
+            "[core]\nport = 47821\n\n"
+            "[route]\n"
+            'llm_endpoint = "http://127.0.0.1:9999/v1"\n'
+            'llm_model = "test-model"\n'
+            "llm_timeout_ms = 5000\n"
+            "hint_threshold = 0.6\n\n"
+            "[llm]\n"
+            'api = "openai"\n',
+            encoding="utf-8",
+        )
+
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            self.assertEqual(cli.main(["status", "--json"]), 0)
+        status = json.loads(buf.getvalue())
+        self.assertIn("route.llm_endpoint", status["llm_legacy_keys"])
+
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = cli.main(["doctor", "--fix", "--json"])
+        self.assertIn(rc, (0, 1))
+        doctor = json.loads(buf.getvalue())
+        self.assertIn("route.llm_endpoint", doctor["fixed"])
+        self.assertEqual(doctor["llm_legacy_keys"], [])
+
+        raw = tomllib.loads(p.read_text(encoding="utf-8"))
+        self.assertNotIn("llm_endpoint", raw["route"])
+        self.assertEqual(raw["route"]["hint_threshold"], 0.6)
+        self.assertEqual(raw["llm"]["endpoint"], "http://127.0.0.1:9999/v1")
+        self.assertEqual(raw["llm"]["model"], "test-model")
+        self.assertEqual(raw["llm"]["timeout_ms"], 5000)
+        self.assertEqual(raw["llm"]["api"], "openai")
+        self.assertEqual(raw["llm"]["mode"], "custom")
+        self.assertIn("# keep comment", p.read_text(encoding="utf-8"))
+        self.assertEqual(config.migrate_legacy_llm()["migrated"], [])
+
+    def test_legacy_llm_migration_appends_llm_section(self):
+        p = paths.config_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(
+            "[route]\n"
+            'llm_endpoint = "http://127.0.0.1:9999/v1"\n'
+            'llm_model = ""\n'
+            "llm_timeout_ms = 3000\n"
+            "rerank = \"off\"\n",
+            encoding="utf-8",
+        )
+        res = config.migrate_legacy_llm()
+        self.assertEqual(set(res["migrated"]), {"route.llm_endpoint", "route.llm_model", "route.llm_timeout_ms"})
+        raw = tomllib.loads(p.read_text(encoding="utf-8"))
+        self.assertEqual(raw["route"]["rerank"], "off")
+        self.assertNotIn("llm_endpoint", raw["route"])
+        self.assertEqual(raw["llm"]["mode"], "custom")
+        self.assertEqual(raw["llm"]["endpoint"], "http://127.0.0.1:9999/v1")
+        self.assertEqual(raw["llm"]["timeout_ms"], 3000)
+        self.assertNotIn("model", raw["llm"])
+
     def test_stats_and_doctor_runnable(self):
         indexer.build(self.conn, self.cfg, force=True)
         from skr import cli

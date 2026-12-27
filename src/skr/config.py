@@ -1,5 +1,5 @@
 """[INPUT]: 依赖 tomllib 与 paths 用户配置路径。
-[OUTPUT]: 提供配置合并、资源档位、路由阈值与 [llm] 编译档单一配置来源。
+[OUTPUT]: 提供配置合并、资源档位、路由阈值、[llm] 编译档单一配置来源与旧 route.llm_* 迁移。
 [POS]: 配置层，为索引、路由与 LLM 编译提供运行参数。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 """
@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import copy
 import os
+import re
 import sys
 import tomllib
 from pathlib import Path
@@ -151,6 +152,116 @@ def legacy_llm_keys(cfg: dict) -> list[str]:
     """用户 config.toml 里残留的旧 `route.llm_*` 键（只用于提示迁移）。"""
     route = (cfg or {}).get("route") or {}
     return [f"route.{key}" for key in LEGACY_LLM_KEYS if key in route]
+
+
+LEGACY_LLM_TARGETS = {
+    "llm_endpoint": "endpoint",
+    "llm_model": "model",
+    "llm_timeout_ms": "timeout_ms",
+}
+
+
+def _atomic_write(path: Path, text: str) -> None:
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "w", encoding="utf-8", newline="") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
+def _migrate_llm_text(text: str, legacy: list[str], updates: dict[str, Any]) -> str:
+    """Remove legacy route.llm_* lines and write updates into [llm]."""
+    nl = "\r\n" if "\r\n" in text else "\n"
+    lines = text.splitlines(keepends=True)
+    kept: list[str] = []
+    section = ""
+    for line in lines:
+        m = re.match(r"^\s*\[([^\]]+)\]\s*(#.*)?$", line)
+        if m:
+            section = m.group(1).strip()
+            kept.append(line)
+            continue
+        if section == "route":
+            km = re.match(r"^\s*([A-Za-z0-9_]+)\s*=", line)
+            if km and km.group(1) in legacy:
+                continue
+        if not section and re.match(
+            r"^\s*route\.(llm_endpoint|llm_model|llm_timeout_ms)\s*=", line
+        ):
+            continue
+        kept.append(line)
+    if not updates:
+        return "".join(kept)
+
+    pending = dict(updates)
+    out: list[str] = []
+    section = ""
+    llm_found = False
+    for line in kept:
+        m = re.match(r"^\s*\[([^\]]+)\]\s*(#.*)?$", line)
+        if m:
+            if section == "llm" and pending:
+                if out and not out[-1].endswith(("\n", "\r")):
+                    out[-1] += nl
+                out.extend(f"{k} = {_toml(v)}{nl}" for k, v in pending.items())
+                pending.clear()
+            section = m.group(1).strip()
+            if section == "llm":
+                llm_found = True
+            out.append(line)
+            continue
+        if section == "llm":
+            km = re.match(r"^\s*([A-Za-z0-9_]+)\s*=", line)
+            if km and km.group(1) in pending:
+                key = km.group(1)
+                ending = line[len(line.rstrip("\r\n")):] or nl
+                out.append(f"{key} = {_toml(pending.pop(key))}{ending}")
+                continue
+        out.append(line)
+    if not llm_found:
+        if out and not out[-1].endswith(("\n", "\r")):
+            out[-1] += nl
+        if out and out[-1].strip():
+            out.append(nl)
+        out.append(f"[llm]{nl}")
+        out.extend(f"{k} = {_toml(v)}{nl}" for k, v in pending.items())
+    elif pending:
+        if out and not out[-1].endswith(("\n", "\r")):
+            out[-1] += nl
+        out.extend(f"{k} = {_toml(v)}{nl}" for k, v in pending.items())
+    return "".join(out)
+
+
+def migrate_legacy_llm(path: Path | None = None) -> dict[str, Any]:
+    """Migrate deprecated `route.llm_*` keys into `[llm]` in place."""
+    p = path or paths.config_path()
+    if not p.exists():
+        return {"migrated": [], "updates": {}, "path": str(p)}
+    try:
+        with open(p, "rb") as f:
+            raw = tomllib.load(f)
+    except Exception as exc:
+        raise ValueError(f"cannot parse config {p}: {exc}") from exc
+    route = raw.get("route") or {}
+    legacy = [key for key in LEGACY_LLM_KEYS if key in route]
+    if not legacy:
+        return {"migrated": [], "updates": {}, "path": str(p)}
+    llm = raw.get("llm") or {}
+    updates: dict[str, Any] = {}
+    for key in legacy:
+        target = LEGACY_LLM_TARGETS[key]
+        value = route.get(key)
+        if target in llm or value in ("", None):
+            continue
+        updates[target] = _int(value, 20000) if target == "timeout_ms" else str(value)
+    if "mode" not in llm:
+        if "endpoint" in updates or "model" in updates:
+            updates["mode"] = "custom"
+        elif not llm:
+            updates["mode"] = "inherit"
+    with open(p, "r", encoding="utf-8", newline="") as f:
+        text = f.read()
+    _atomic_write(p, _migrate_llm_text(text, legacy, updates))
+    return {"migrated": [f"route.{k}" for k in legacy], "updates": updates, "path": str(p)}
 
 
 # --------------------------------------------------------------------------
