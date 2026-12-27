@@ -18,7 +18,7 @@ DEFAULTS: dict[str, Any] = {
     "core": {
         "port": 47821,
         "log_level": "info",
-        "clients": ["claude-code", "codex"],
+        "clients": ["claude-code", "codex", "openbitfun"],
     },
     "footprint": {
         "tier": "auto",          # auto | lean | standard | strong
@@ -70,6 +70,7 @@ DEFAULTS: dict[str, Any] = {
     "clients": {
         "claude-code": {"enabled": True, "tier_bias": 0.0},
         "codex": {"enabled": True, "mode": "wrapper"},
+        "openbitfun": {"enabled": True, "tier_bias": 0.0},
         "cli": {"enabled": True, "tier_bias": 0.0},
     },
 }

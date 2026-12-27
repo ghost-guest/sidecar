@@ -175,6 +175,8 @@ def no_window_flags() -> dict:
 def hook_wrapper_names() -> dict[str, str]:
     return {
         "claude": "skr-hook-claude",
+        "codex": "skr-hook-codex",
+        "openbitfun": "skr-hook-openbitfun",
     }
 
 

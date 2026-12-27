@@ -11,6 +11,7 @@ import json
 import os
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -358,9 +359,334 @@ class TempHome(unittest.TestCase):
     def test_generated_wrapper_uses_utf8(self):
         from skr import adapters
         adapters.write_wrappers()
-        wrapper = paths.bin_dir() / "skr-hook-claude.cmd"
-        self.assertIn("-X utf8", wrapper.read_text(encoding="utf-8"))
-        self.assertNotIn(b"\r\r\n", wrapper.read_bytes())
+        for name, sub in (("skr-hook-claude", "hook claude"), ("skr-hook-codex", "hook codex"),
+                          ("skr-hook-openbitfun", "hook openbitfun")):
+            wrapper = paths.bin_dir() / (name + ".cmd")
+            text = wrapper.read_text(encoding="utf-8")
+            self.assertIn("-X utf8", text)
+            self.assertIn(sub, text)
+            self.assertNotIn(b"\r\r\n", wrapper.read_bytes())
+
+    def test_codex_hook_install_trust_and_uninstall(self):
+        from skr import adapters
+
+        # Codex 0.180 对既有 hooks.json 中 matcher=Bash、command="rtk hook codex" 的声明哈希。
+        self.assertEqual(
+            adapters._codex_trust_hash("pre_tool_use", "Bash", {"type": "command", "command": "rtk hook codex"}),
+            "sha256:be6c6fcb2978ea348dd05101efed0afcf00efcbfb5d7e78949108142c875a77d",
+        )
+        old_codex_home = os.environ.get("CODEX_HOME")
+        os.environ["CODEX_HOME"] = str(self.home / ".codex")
+
+        def restore_codex_home():
+            if old_codex_home is None:
+                os.environ.pop("CODEX_HOME", None)
+            else:
+                os.environ["CODEX_HOME"] = old_codex_home
+
+        self.addCleanup(restore_codex_home)
+        codex_dir = self.home / ".codex"
+        codex_dir.mkdir()
+        hooks_p = codex_dir / "hooks.json"
+        config_p = codex_dir / "config.toml"
+        existing_hooks = {
+            "description": "keep",
+            "hooks": {
+                "SessionStart": [{"hooks": [{"type": "command", "command": "echo session", "timeout": 15}],
+                                  "matcher": "startup|resume|clear|compact"}],
+                "UserPromptSubmit": [{"hooks": [{"type": "command", "command": "echo prompt", "timeout": 15}]}],
+                "PostToolUse": [{"hooks": [{"type": "command", "command": "echo post", "timeout": 60}],
+                                 "matcher": "*"}],
+            },
+        }
+        hooks_p.write_text(json.dumps(existing_hooks), encoding="utf-8")
+        existing_sections = "\n".join(
+            f"[hooks.state.'{hooks_p}:{label}:0:0']\ntrusted_hash = \"sha256:keep-{label}\""
+            for label in ("session_start", "user_prompt_submit", "post_tool_use")
+        )
+        config_p.write_text(
+            "[hooks.state]\n\n" + existing_sections + "\n\n[mcp_servers.demo]\nurl = \"http://127.0.0.1:1/mcp\"\n",
+            encoding="utf-8",
+        )
+
+        res = adapters.install_codex()
+        self.assertEqual(set(res["installed"]), {"SessionStart", "UserPromptSubmit", "PostToolUse"})
+        self.assertEqual(len(res["trusted"]), 3)
+        data = json.loads(hooks_p.read_text(encoding="utf-8"))
+        self.assertEqual(data["description"], "keep")
+        for event, sub in (("SessionStart", "session-start"), ("UserPromptSubmit", "user-prompt"),
+                           ("PostToolUse", "post-tool")):
+            groups = data["hooks"][event]
+            self.assertEqual(len(groups), 2)
+            self.assertEqual(groups[0], existing_hooks["hooks"][event][0])
+            command = groups[1]["hooks"][0]["command"]
+            self.assertIn("skr-hook-codex", command)
+            self.assertIn(sub, command)
+
+        cfg_text = config_p.read_text(encoding="utf-8")
+        for label in ("session_start", "user_prompt_submit", "post_tool_use"):
+            self.assertIn(f'trusted_hash = "sha256:keep-{label}"', cfg_text)
+        parsed = tomllib.loads(cfg_text)
+        state = parsed["hooks"]["state"]
+        for label in ("session_start", "user_prompt_submit", "post_tool_use"):
+            key = f"{hooks_p}:{label}:1:0"
+            self.assertIn(key, state)
+            self.assertTrue(state[key]["trusted_hash"].startswith("sha256:"))
+        self.assertIn("[mcp_servers.demo]", cfg_text)
+        status = adapters.codex_hook_status()
+        self.assertTrue(status["trusted"])
+        self.assertEqual(set(status["events"]), {"SessionStart", "UserPromptSubmit", "PostToolUse"})
+        self.assertTrue(status["wrapper_exists"])
+
+        adapters.install_codex()
+        data2 = json.loads(hooks_p.read_text(encoding="utf-8"))
+        for event in ("SessionStart", "UserPromptSubmit", "PostToolUse"):
+            self.assertEqual(len(data2["hooks"][event]), 2)
+        self.assertTrue(adapters.codex_hook_status()["trusted"])
+
+        un = adapters.uninstall_codex()
+        self.assertEqual(set(un["removed"]), {"SessionStart", "UserPromptSubmit", "PostToolUse"})
+        self.assertEqual(len(un["removed_trust"]), 3)
+        after = json.loads(hooks_p.read_text(encoding="utf-8"))
+        for event in ("SessionStart", "UserPromptSubmit", "PostToolUse"):
+            self.assertEqual(after["hooks"][event], existing_hooks["hooks"][event])
+        after_state = tomllib.loads(config_p.read_text(encoding="utf-8"))["hooks"]["state"]
+        for label in ("session_start", "user_prompt_submit", "post_tool_use"):
+            self.assertEqual(after_state[f"{hooks_p}:{label}:0:0"]["trusted_hash"], f"sha256:keep-{label}")
+        self.assertFalse(any("skr-hook-codex" in key for key in after_state))
+        self.assertEqual(adapters.codex_hook_status()["events"], [])
+
+    def test_codex_install_refuses_broken_hooks_json(self):
+        from skr import adapters
+
+        old_codex_home = os.environ.get("CODEX_HOME")
+        os.environ["CODEX_HOME"] = str(self.home / ".codex")
+
+        def restore_codex_home():
+            if old_codex_home is None:
+                os.environ.pop("CODEX_HOME", None)
+            else:
+                os.environ["CODEX_HOME"] = old_codex_home
+
+        self.addCleanup(restore_codex_home)
+        codex_dir = self.home / ".codex"
+        codex_dir.mkdir()
+        hooks_p = codex_dir / "hooks.json"
+        hooks_p.write_text("{broken", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            adapters.install_codex()
+        self.assertEqual(hooks_p.read_text(encoding="utf-8"), "{broken")
+        self.assertFalse((codex_dir / "config.toml").exists())
+
+    def test_codex_bash_read_marks_skill_loaded(self):
+        import threading
+        from types import SimpleNamespace
+        from skr import hook
+
+        indexer.build(self.conn, self.cfg, force=True)
+        st = SimpleNamespace(router=router.Router(self.cfg, self.conn), conn=self.conn,
+                             cfg=self.cfg, lock=threading.RLock())
+        base = {"session_id": "codex-bash", "cwd": str(self.skills), "client": "codex"}
+        first = hook.handle_payload(
+            {**base, "hook_event_name": "UserPromptSubmit", "prompt": "convert this csv into a table"},
+            state=st,
+        )
+        self.assertIn("excel-helper", first["hookSpecificOutput"]["additionalContext"])
+        row = self.conn.execute("SELECT client FROM session WHERE sid='codex-bash'").fetchone()
+        self.assertEqual(row["client"], "codex")
+
+        skill_path = self.skills / "excel-helper" / "SKILL.md"
+        hook.handle_payload({
+            **base, "hook_event_name": "PostToolUse", "tool_name": "Bash",
+            "tool_input": {"command": f'Get-Content -Raw "{skill_path}" | Select-Object -First 200'},
+        }, state=st)
+        self.assertIn("skill:excel-helper", session.load(self.conn, "codex-bash")["active"])
+
+        neg = {"session_id": "codex-bash-neg", "cwd": str(self.skills), "client": "codex"}
+        hook.handle_payload(
+            {**neg, "hook_event_name": "UserPromptSubmit", "prompt": "convert this csv into a table"},
+            state=st,
+        )
+        for command in (
+            f'Get-ChildItem "{skill_path.parent}"',
+            f'Test-Path "{skill_path}"',
+            f'Set-Content -Path "{skill_path}" -Value "x"',
+        ):
+            hook.handle_payload({
+                **neg, "hook_event_name": "PostToolUse", "tool_name": "Bash",
+                "tool_input": {"command": command},
+            }, state=st)
+        self.assertEqual(session.load(self.conn, "codex-bash-neg")["active"], {})
+
+    def test_codex_hook_cli_maps_client(self):
+        from unittest import mock
+        from skr import cli, hook
+
+        args = type("Args", (), {"event": "codex", "target": "user-prompt"})()
+        with mock.patch.object(hook, "run_cli", return_value=0) as run:
+            self.assertEqual(cli.cmd_hook(args), 0)
+            run.assert_called_once_with("UserPromptSubmit", client="codex")
+        args = type("Args", (), {"event": "claude", "target": "post-tool"})()
+        with mock.patch.object(hook, "run_cli", return_value=0) as run:
+            self.assertEqual(cli.cmd_hook(args), 0)
+            run.assert_called_once_with("PostToolUse", client="claude-code")
+
+
+    def _use_openbitfun_config(self):
+        old = os.environ.get("OPENBITFUN_CONFIG_DIR")
+        cfg_dir = self.home / "openbitfun-config"
+        cfg_dir.mkdir()
+        os.environ["OPENBITFUN_CONFIG_DIR"] = str(cfg_dir)
+
+        def restore():
+            if old is None:
+                os.environ.pop("OPENBITFUN_CONFIG_DIR", None)
+            else:
+                os.environ["OPENBITFUN_CONFIG_DIR"] = old
+
+        self.addCleanup(restore)
+        return cfg_dir
+
+    def test_openbitfun_hook_install_upgrades_legacy_and_uninstall(self):
+        from skr import adapters
+        cfg_dir = self._use_openbitfun_config()
+        hooks_p = cfg_dir / "hooks.json"
+        existing = {
+            "description": "keep",
+            "hooks": {
+                "UserPromptSubmit": [
+                    {"hooks": [{"type": "command", "command": "echo prompt"}]},
+                    {"hooks": [{"type": "command", "command": '"C:\\old\\skr-hook-claude.cmd" user-prompt'}]},
+                ],
+                "PostToolUse": [
+                    {"hooks": [{"type": "command", "command": "echo post"}]},
+                ],
+            },
+        }
+        hooks_p.write_text(json.dumps(existing), encoding="utf-8")
+
+        res = adapters.install_openbitfun()
+        self.assertEqual(set(res["installed"]), {"SessionStart", "UserPromptSubmit", "PostToolUse"})
+        data = json.loads(hooks_p.read_text(encoding="utf-8"))
+        self.assertEqual(data["description"], "keep")
+        prompt_groups = data["hooks"]["UserPromptSubmit"]
+        self.assertEqual(len(prompt_groups), 2)
+        self.assertEqual(prompt_groups[0], existing["hooks"]["UserPromptSubmit"][0])
+        self.assertIn("skr-hook-openbitfun", prompt_groups[1]["hooks"][0]["command"])
+        self.assertNotIn("skr-hook-claude", json.dumps(prompt_groups))
+        self.assertEqual(len(data["hooks"]["PostToolUse"]), 2)
+        self.assertEqual(data["hooks"]["PostToolUse"][0], existing["hooks"]["PostToolUse"][0])
+        status = adapters.openbitfun_hook_status()
+        self.assertEqual(set(status["events"]), {"SessionStart", "UserPromptSubmit", "PostToolUse"})
+        self.assertTrue(status["wrapper_exists"])
+        self.assertFalse(status["legacy_claude_wrapper"])
+
+        adapters.install_openbitfun()
+        data2 = json.loads(hooks_p.read_text(encoding="utf-8"))
+        self.assertEqual(len(data2["hooks"]["UserPromptSubmit"]), 2)
+        self.assertEqual(len(data2["hooks"]["PostToolUse"]), 2)
+
+        un = adapters.uninstall_openbitfun()
+        self.assertEqual(set(un["removed"]), {"SessionStart", "UserPromptSubmit", "PostToolUse"})
+        after = json.loads(hooks_p.read_text(encoding="utf-8"))
+        self.assertEqual(after["hooks"]["UserPromptSubmit"], existing["hooks"]["UserPromptSubmit"][:1])
+        self.assertEqual(after["hooks"]["PostToolUse"], existing["hooks"]["PostToolUse"])
+        self.assertNotIn("SessionStart", after["hooks"])
+        self.assertEqual(adapters.openbitfun_hook_status()["events"], [])
+
+    def test_openbitfun_install_refuses_broken_hooks_json(self):
+        from skr import adapters
+        cfg_dir = self._use_openbitfun_config()
+        hooks_p = cfg_dir / "hooks.json"
+        hooks_p.write_text("{broken", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            adapters.install_openbitfun()
+        self.assertEqual(hooks_p.read_text(encoding="utf-8"), "{broken")
+
+    def test_openbitfun_execcommand_read_marks_skill_loaded(self):
+        import threading
+        from types import SimpleNamespace
+        from skr import hook
+
+        indexer.build(self.conn, self.cfg, force=True)
+        st = SimpleNamespace(router=router.Router(self.cfg, self.conn), conn=self.conn,
+                             cfg=self.cfg, lock=threading.RLock())
+        base = {"session_id": "openbitfun-exec", "cwd": str(self.skills), "client": "openbitfun"}
+        first = hook.handle_payload(
+            {**base, "hook_event_name": "UserPromptSubmit", "prompt": "convert this csv into a table"},
+            state=st,
+        )
+        self.assertIn("excel-helper", first["hookSpecificOutput"]["additionalContext"])
+        row = self.conn.execute("SELECT client FROM session WHERE sid='openbitfun-exec'").fetchone()
+        self.assertEqual(row["client"], "openbitfun")
+        skill_path = self.skills / "excel-helper" / "SKILL.md"
+        hook.handle_payload({
+            **base, "hook_event_name": "PostToolUse", "tool_name": "ExecCommand",
+            "tool_input": {"cmd": f'Get-Content -Raw "{skill_path}"'},
+        }, state=st)
+        self.assertIn("skill:excel-helper", session.load(self.conn, "openbitfun-exec")["active"])
+
+    def test_openbitfun_hook_cli_maps_client(self):
+        from unittest import mock
+        from skr import cli, hook
+
+        args = type("Args", (), {"event": "openbitfun", "target": "user-prompt"})()
+        with mock.patch.object(hook, "run_cli", return_value=0) as run:
+            self.assertEqual(cli.cmd_hook(args), 0)
+            run.assert_called_once_with("UserPromptSubmit", client="openbitfun")
+
+    def test_hook_statuses_share_one_schema(self):
+        from skr import adapters
+
+        statuses = adapters.hook_statuses()
+        self.assertEqual(set(statuses), {"claude-code", "codex", "openbitfun"})
+        required = {
+            "client", "hooks", "config", "config_exists", "events",
+            "installed", "wrapper_exists", "trusted", "needs_upgrade",
+            "healthy", "issues",
+        }
+        for client, item in statuses.items():
+            self.assertEqual(item["client"], client)
+            self.assertTrue(required <= set(item))
+            self.assertIsInstance(item["events"], list)
+            self.assertIsInstance(item["issues"], list)
+        cfg = config.load()
+        self.assertIn("openbitfun", cfg["core"]["clients"])
+        self.assertIn("openbitfun", cfg["clients"])
+
+    def test_refresh_index_does_not_hold_request_lock(self):
+        import threading
+        from unittest import mock
+        from skr import daemon
+
+        state = daemon.State(self.cfg)
+        started = threading.Event()
+        release = threading.Event()
+        seen = {}
+
+        def fake_build(conn, cfg):
+            seen["conn"] = conn
+            started.set()
+            release.wait(2)
+            return {"changed": False, "generation": 1}
+
+        try:
+            with mock.patch.object(daemon.indexer, "build", side_effect=fake_build):
+                worker = threading.Thread(target=daemon.refresh_index, args=(state,))
+                worker.start()
+                self.assertTrue(started.wait(1))
+                acquired = state.lock.acquire(blocking=False)
+                self.assertTrue(acquired)
+                if acquired:
+                    state.lock.release()
+                release.set()
+                worker.join(2)
+                self.assertFalse(worker.is_alive())
+            self.assertNotEqual(seen["conn"], state.conn)
+            with self.assertRaises(Exception):
+                seen["conn"].execute("SELECT 1")
+        finally:
+            state.conn.close()
 
     def test_scope_contract_is_extracted_and_token_bounded(self):
         path = self.skills / "recording-converter" / "SKILL.md"

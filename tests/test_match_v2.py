@@ -420,9 +420,9 @@ class MatchV2Test(unittest.TestCase):
         self.assertIn("excluded_scope", json.dumps(entry["gates"]))
         self.assertIn("G1", json.dumps(entry["gates"]))
 
-    def _add_contract(self, cid: str, requirements: list[dict]) -> None:
+    def _add_contract(self, cid: str, requirements: list[dict], primary: list[str] | None = None) -> None:
         contract = {
-            "primary": [],
+            "primary": primary or [],
             "requirements": [
                 {
                     "kind": req["kind"],
@@ -480,6 +480,36 @@ class MatchV2Test(unittest.TestCase):
         self.assertEqual(entry["final"], 0.0)
         self.assertFalse(entry["soft_pass"])
         self.assertIn("missing_required_scope", json.dumps(entry["gates"]))
+
+    def test_soft_scope_does_not_relax_primary_intent(self):
+        for i in range(3):
+            self._add_cap(f"skill:peer{i}", f"peer-{i}", f"peer filler {i}")
+            self._add_contract(f"skill:peer{i}", [{"kind": "intent", "concept": "review"}])
+        self._add_cap("skill:target", "target-skill", "alpha beta gamma delta")
+        self._add_contract(
+            "skill:target",
+            [{"kind": "intent", "concept": "review"}],
+            primary=["review"],
+        )
+
+        cands, trace = retrieve.search_explain(
+            self.conn, "alpha beta gamma delta", self.cfg
+        )
+        entry = self._trace_entry(trace, "skill:target")
+        self.assertEqual(entry["final"], 0.0)
+        self.assertFalse(entry["soft_pass"])
+        self.assertIn("missing_required_scope", json.dumps(entry["gates"]))
+
+    def test_card_only_hit_cannot_bypass_scope_for_chunk_backed_skill(self):
+        self._add_cap("skill:noise", "noise", "alpha beta gamma delta")
+        self._add_chunk("skill:noise", "unrelated chunk words")
+
+        cands, trace = retrieve.search_explain(
+            self.conn, "alpha beta gamma delta", self.cfg
+        )
+        entry = self._trace_entry(trace, "skill:noise")
+        self.assertEqual(entry["final"], 0.0)
+        self.assertIn("insufficient_scope_overlap", json.dumps(entry["gates"]))
 
     def test_name_exact_beats_alias_exact_on_tie(self):
         self._add_cap(

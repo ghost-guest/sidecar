@@ -644,7 +644,9 @@ def search_explain(
             or literal_match
             or (requirement_hit and bool(matched_primary))
         )
-        if use_cards and (cid in card_map or cid in bm25_map) and not (
+        # 无 chunk 的卡片条目（测试夹具/旧数据）保留卡片命中作为入口证据；
+        # 有正文索引的技能必须靠查询与入口范围重叠，避免泛化卡片词单点误召回。
+        if use_cards and cid in card_map and not scope and not (
             contract.get("broad_coding") and not broad_gate
         ):
             scope_evidence = True
@@ -662,6 +664,7 @@ def search_explain(
         ]
         generic_intent_only = bool(unmatched) and all(
             req.get("kind") == "intent"
+            and req.get("concept") not in primary
             and requirement_freq.get(req.get("concept") or "", 0) >= GENERIC_INTENT_MIN
             for req in unmatched
         )
@@ -724,10 +727,13 @@ def search_explain(
         else:
             exact_conf = 0.0
         role_gate = _role_gate(meta, prompt, active_ids, caps)
-        # The concept layer is a prior, not evidence: it may lift a candidate at
-        # most +0.08 above its lexical confidence, so a strong BM25 hit is not
-        # outranked by a concept-only match (golden v2 hit@1 0.612 -> 0.627).
-        concept_eff = min(concept_conf, conf_b + 0.08)
+        # 概念层是入口先验：词法命中已经进入提示档时最多再加 0.08，
+        # 避免概念分盖过强 BM25；词法本身低于提示档时保留概念分作为入口。
+        concept_eff = (
+            concept_conf
+            if conf_b < soft_bar
+            else min(concept_conf, conf_b + 0.08)
+        )
         conf = max(conf_b, conf_v, concept_eff, exact_conf)
         if not scope_ok or role_gate["block"]:
             conf = 0.0

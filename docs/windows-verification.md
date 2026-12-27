@@ -6,7 +6,7 @@
 
 `PYTHONPATH=src python3 -m unittest tests.test_windows_wrappers -v` → 2 条全过（monkeypatch `paths.IS_WIN=True`）：
 
-- `write_wrappers()` 生成 `skr-hook-claude.cmd` / `skr-codex.cmd`：`@echo off\r\n` 开头、CRLF 无 `\r\r\n`、带 `-X utf8`、`set "PYTHONPATH=…;%PYTHONPATH%"`、`%*` 透传参数、绝对 Python 路径。
+- `write_wrappers()` 生成 `skr-hook-claude.cmd` / `skr-hook-codex.cmd` / `skr-hook-openbitfun.cmd`：`@echo off\r\n` 开头、CRLF 无 `\r\r\n`、带 `-X utf8`、`set "PYTHONPATH=…;%PYTHONPATH%"`、`%*` 透传参数、绝对 Python 路径。
 - `claude_hook_entries()` 三个事件（UserPromptSubmit / SessionStart / PostToolUse）的命令都指向 `skr-hook-claude.cmd`，能原样过 JSON round-trip。
 - `hook.run_cli()` 现在对 `sys.stdin/sys.stdout` 做 `reconfigure(encoding="utf-8")`（Windows 控制台默认 cp936/cp1252，光靠 `.cmd` 的 `-X utf8` 不够保险）。
 - `daemon.pid_alive()` 有 `ctypes OpenProcess` 分支，不会在 Windows 上拿 `os.kill(pid, 0)` 误杀进程。
@@ -36,7 +36,7 @@ python -m skr route --explain "打一场 AWD 靶场，帮我分派各个方向" 
 
 # 5. 路径含空格/中文：把仓库放到 `D:\我的 项目\sidecar` 再跑 1–4
 # 6. 无 Git Bash：确认上面全程只用了 PowerShell 和 cmd
-# 7. OpenBitFun：%APPDATA%\openbitfun\config\hooks.json 三个事件指向 skr-hook-claude.cmd
+# 7. OpenBitFun：python -m skr install openbitfun；确认 %APPDATA%\openbitfun\config\hooks.json 三个事件指向 skr-hook-openbitfun.cmd
 ```
 
 ## 已知待确认点

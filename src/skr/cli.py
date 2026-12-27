@@ -243,12 +243,19 @@ def cmd_status(args) -> int:
     conn = db.connect()
     db.init(conn)
     caps = conn.execute("SELECT COUNT(*) c FROM capability WHERE enabled=1").fetchone()["c"]
+    hk = adapters.claude_hook_status()
+    ck = adapters.codex_hook_status()
+    ok = adapters.openbitfun_hook_status()
+    hooks = adapters.hook_statuses()
     out = {
         "daemon": health or {"running": False},
         "generation": db.generation(conn),
         "capabilities": caps,
         "tier": cfgmod.detect_tier(_cfg()),
-        "hook": adapters.claude_hook_status(),
+        "hooks": hooks,
+        "hook": hk,
+        "codex_hook": ck,
+        "openbitfun_hook": ok,
     }
     if args.json:
         _print_json(out)
@@ -259,7 +266,9 @@ def cmd_status(args) -> int:
             print("daemon: down")
         print(f"index:  gen {out['generation']}, {caps} capabilities")
         print(f"tier:   {out['tier']}")
-        print(f"hooks:  {', '.join(out['hook']['events']) or 'not installed'}")
+        for client, item in hooks.items():
+            state = "healthy" if item["healthy"] else ", ".join(item["issues"]) or "installed"
+            print(f"{client:12} {', '.join(item['events']) or '-'} ({state})")
     return 0
 
 
@@ -283,8 +292,19 @@ def cmd_doctor(args) -> int:
         issues.append("daemon not running — run `skr ensure`")
 
     hk = adapters.claude_hook_status()
-    if not hk["events"]:
+    ck = adapters.codex_hook_status()
+    ok = adapters.openbitfun_hook_status()
+    hooks = adapters.hook_statuses()
+    if not hooks["claude-code"]["installed"]:
         issues.append("claude hook not installed — run `skr install claude`")
+    if hooks["codex"]["installed"] and not hooks["codex"]["trusted"]:
+        issues.append("codex hooks not trusted — rerun `skr install codex`")
+    if hooks["openbitfun"]["config_exists"] and not hooks["openbitfun"]["installed"]:
+        issues.append("openbitfun hook not installed — run `skr install openbitfun`")
+    elif hooks["openbitfun"]["installed"] and (
+        not hooks["openbitfun"]["wrapper_exists"] or hooks["openbitfun"]["needs_upgrade"]
+    ):
+        issues.append("openbitfun hook needs upgrade — rerun `skr install openbitfun`")
 
     from . import rerank as rerankmod
     rerank_state = (f"{rerankmod.rerank_mode(cfg)}:"
@@ -321,6 +341,11 @@ def cmd_doctor(args) -> int:
         "rerank": rerank_state,
         "llm": llm_state,
         "llm_legacy_keys": legacy,
+        "hooks": hooks,
+        "codex_hook_events": ck["events"],
+        "codex_hook_trusted": ck["trusted"],
+        "openbitfun_hook_events": ok["events"],
+        "openbitfun_hook_wrapper": ok["wrapper_exists"],
         "issues": issues,
     }
     conn.close()
@@ -330,22 +355,27 @@ def cmd_doctor(args) -> int:
         for k in ("version", "python", "platform", "skr_home", "tier", "ram_gb",
                   "capabilities", "generation", "daemon", "rerank", "llm"):
             print(f"{k:14} {checks[k]}")
-        print(f"{'hook':14} {', '.join(hk['events']) or '-'}")
+        for client, item in hooks.items():
+            state = "healthy" if item["healthy"] else ", ".join(item["issues"]) or "installed"
+            print(f"{client:14} {', '.join(item['events']) or '-'} ({state})")
         print(f"{'issues':14} {'; '.join(issues) if issues else 'none'}")
     return 0 if not issues else 1
 
 
 def cmd_hook(args) -> int:
     event = args.event or "auto"
-    if event == "claude":  # wrapper invokes: skr hook claude <sub-event>
-        event = args.target or "auto"
+    target = args.target or "claude"
+    client = "claude-code"
+    if event in ("claude", "codex", "openbitfun"):
+        client = event if event != "claude" else "claude-code"
+        event = target if target != "claude" else "auto"
     events = {
         "auto": "auto",
         "user-prompt": "UserPromptSubmit",
         "session-start": "SessionStart",
         "post-tool": "PostToolUse",
     }
-    return hook.run_cli(events.get(event, "auto"))
+    return hook.run_cli(events.get(event, "auto"), client=client)
 
 
 def cmd_install(args) -> int:
@@ -358,14 +388,32 @@ def cmd_install(args) -> int:
         return 0
     if target == "codex":
         res = adapters.install_codex()
+        print(f"installed codex hooks: {', '.join(res['installed'])}")
+        print(f"hooks:   {res['hooks']}")
+        print(f"trust:   {len(res['trusted'])} entries in {res['config']}")
         print(f"wrapper: {res['wrapper']}")
         print(f"usage:   {res['usage']}")
+        return 0
+    if target == "openbitfun":
+        res = adapters.install_openbitfun()
+        print(f"installed openbitfun hooks: {', '.join(res['installed'])}")
+        print(f"hooks:   {res['hooks']}")
+        print(f"wrapper: {res['wrapper']}")
         return 0
     print("unknown target", file=sys.stderr)
     return 2
 
 
 def cmd_uninstall(args) -> int:
+    if (args.target or "claude") == "codex":
+        res = adapters.uninstall_codex()
+        print(f"removed codex hooks: {', '.join(res['removed']) or 'none'}")
+        print(f"removed trust entries: {len(res.get('removed_trust') or [])}")
+        return 0
+    if (args.target or "claude") == "openbitfun":
+        res = adapters.uninstall_openbitfun()
+        print(f"removed openbitfun hooks: {', '.join(res['removed']) or 'none'}")
+        return 0
     res = adapters.uninstall_claude()
     print(f"removed claude hooks: {', '.join(res['removed']) or 'none'}")
     return 0
@@ -575,7 +623,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.set_defaults(func=cmd_hook)
 
     sp = sub.add_parser("install", help="install hook/wrapper for an agent")
-    sp.add_argument("target", choices=["claude", "codex"])
+    sp.add_argument("target", choices=["claude", "codex", "openbitfun"])
     sp.set_defaults(func=cmd_install)
 
     sp = sub.add_parser("uninstall", help="remove skr hooks")

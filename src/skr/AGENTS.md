@@ -4,16 +4,16 @@ parent: ../../AGENTS.md
 members:
   __init__.py: 包版本
   __main__.py: python -m skr 入口
-  adapters.py: 客户端 Hook 安装与 UTF-8 wrapper 生成
-  cli.py: skr 子命令分发
+  adapters.py: Claude Code、OpenBitFun 与 Codex Hook 安装、信任哈希、统一 hook_statuses 诊断与 UTF-8 wrapper 生成
+  cli.py: skr 子命令分发、Hook 客户端映射与状态自检
   config.py: TOML 配置、资源档位与路由阈值
   daemon.py: 本地 HTTP 服务、索引轮询与模型空闲卸载
   db.py: SQLite schema、幂等迁移、图书馆表及索引代次
   embed.py: 可选 ONNX 模型安装与向量编码
   eval.py: 历史对话挖掘与离线评测
-  hook.py: 宿主事件输入、路由上下文输出及读取反馈
+  hook.py: 宿主事件输入、路由上下文输出及文件/Shell 读取反馈
   indexer.py: 版本化全文分块、FTS、可选向量与图书馆增量编译
-  paths.py: 平台路径、能力源与进程入口
+  paths.py: 平台路径、能力源、Hook wrapper 名与进程入口
   library.py: skill/MCP 规则卡编译、FTS 卡片索引、磁盘视图与统计
   policy.py: 提示预算、角色注入限制、待加载状态与已加载技能决策
   rerank.py: 可选 ColBERT 精排、并列组定序与模型安装

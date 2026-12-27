@@ -1,4 +1,10 @@
-"""Local daemon: HTTP server (127.0.0.1) + index watcher + idle model unload."""
+"""Local daemon: HTTP server (127.0.0.1) + index watcher + idle model unload.
+
+[INPUT]: 依赖 config、db、indexer、paths、router、session 与 HTTP 标准库。
+[OUTPUT]: 提供 daemon 生命周期、HTTP 路由、索引刷新与后台 watcher。
+[POS]: 常驻进程边界，为 hook 与 CLI 提供低延迟本地路由服务。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+"""
 from __future__ import annotations
 
 import json
@@ -123,10 +129,32 @@ class State:
         db.init(self.conn)
         self.router = router.Router(cfg, self.conn)
         self.lock = threading.RLock()
+        self.index_lock = threading.Lock()
         self.last_request = time.time()
         self.started = time.time()
         self.stop = threading.Event()
         self.index_stats: dict = {}
+
+
+def refresh_index(state: State) -> dict:
+    """Build the index on a dedicated connection, outside the request lock.
+
+    Scanning skills and writing a new generation can take seconds. Route
+    requests only need the last committed snapshot, so holding state.lock
+    during index work would turn every hook into a timeout/fallback race.
+    """
+    with state.index_lock:
+        conn = db.connect()
+        try:
+            stats = indexer.build(conn, state.cfg)
+        finally:
+            conn.close()
+    with state.lock:
+        state.index_stats = stats
+        if stats.get("changed"):
+            state.router.invalidate()
+            state.router.reload_embedder()
+    return stats
 
 
 def _make_handler(state: State, token: str):
@@ -204,12 +232,7 @@ def _make_handler(state: State, token: str):
                 return self._send(200, {"ok": True})
 
             if self.path == "/reindex":
-                with state.lock:
-                    stats = indexer.build(state.conn, state.cfg)
-                    if stats.get("changed"):
-                        state.router.invalidate()
-                        state.router.reload_embedder()
-                    state.index_stats = stats
+                stats = refresh_index(state)
                 return self._send(200, stats)
 
             self._send(404, {"error": "not found"})
@@ -222,12 +245,7 @@ def _watcher(state: State) -> None:
     poll = max(5, int(cfgmod.get(state.cfg, "daemon.poll_seconds", 60)))
     while not state.stop.wait(poll):
         try:
-            with state.lock:
-                stats = indexer.build(state.conn, state.cfg)
-                if stats.get("changed"):
-                    state.router.invalidate()
-                    state.router.reload_embedder()
-                    state.index_stats = stats
+            refresh_index(state)
         except Exception:
             continue
         # idle unload: give memory back on low-spec machines
@@ -236,7 +254,8 @@ def _watcher(state: State) -> None:
             try:
                 from . import embed
                 embed.unload_all()
-                state.router.reload_embedder()
+                with state.lock:
+                    state.router.reload_embedder()
             except Exception:
                 pass
 
@@ -278,10 +297,7 @@ def serve(port: int | None = None, foreground: bool = True) -> int:
 
     def _initial_build():
         try:
-            with state.lock:
-                st = indexer.build(state.conn, cfg)
-                state.index_stats = st
-                state.router.invalidate()
+            refresh_index(state)
         except Exception as exc:  # pragma: no cover
             print(f"[skr] initial index failed: {exc}", file=sys.stderr)
 

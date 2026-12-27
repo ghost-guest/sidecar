@@ -10,9 +10,10 @@
 
 ```
            Claude Code hook ─┐
-           Codex wrapper   ─┼─►  skr daemon (127.0.0.1)  ─►  SQLite (FTS5 + 向量)
-           CLI / 其他 agent ─┘        │
-                                      └─► inject / hint / drop 三档决策
+           OpenBitFun hook  ─┼─►  skr daemon (127.0.0.1)  ─►  SQLite (FTS5 + 向量)
+           Codex hooks      ─┼─┘        │
+           CLI / 其他 agent  ─┘         │
+                                       └─► inject / hint / drop 三档决策
 ```
 
 ## 它解决什么
@@ -33,10 +34,10 @@
 | hook 热路径 | 17 条实机 wrapper 路由中位 74.0 ms |
 | 内存与 CPU | 采样 RSS 56.73 MB，系统内存 77.4%，1 秒空闲 CPU 0.0% |
 | 两轮连续会话 | 普通 Three.js 原型提示 `ui-ux-pro-max`，不注入 `100x`；可保留原型提示 `100x`，模拟 Read 后日出修改保持 `100x` active；独立会话不继承 |
-| 标注回归 | 38 项单元检查通过；44 条标注 strict 通过（无留出集准确率结论） |
+| 标注回归 | 42 项单元检查通过；44 条标注 strict 通过（无留出集准确率结论） |
 | 安装包 | wheel 41 KB（纯 Python、零依赖；`uv build` 生成） |
 | 自动发现 | 新增/删除 SKILL.md 下一轮 `build()` 即生效（generation+1） |
-| 用户级 Hook | OpenBitFun 的 UserPromptSubmit、SessionStart、PostToolUse 已接入，项目级 Hook 关闭 |
+| 用户级 Hook | OpenBitFun 由 `skr install openbitfun` 写入用户级 hooks.json；Codex 由 `skr install codex` 写入并受信任，项目级 Hook 关闭 |
 
 ## 安装
 
@@ -89,9 +90,11 @@ BM25 对范围块最高分与正文块最高分按 0.7 / 0.3 加权，同一技�
 
 中文和英文通过同一小型概念词表扩展 BM25。单一交付物的跨语言命中还要求制作动作和另一项交付证据，抽取结果带原文证据。脚本改写意图要求改写、修复等动作与脚本或断言对象同现；仅出现“后置断言失败”等症状不构成命中。保留价值原型类技能需命中“值得保留/可保留/新原型”或显式技能名；普通原型请求和技能名路由讨论不进入。概念命中分数与 BM25 共同参与排序，通过范围检查后才可提示。规则覆盖常见结构，复杂 Markdown、隐含语义和否定仍有启发式边界。
 
-短跟进使用同会话、同工作区的原文任务锚点。建议提示进入 pending，收到 Read 反馈后进入 active，后续按 sticky 延续。`/skill` 或 `$skill` 的显式命令限制本轮入口，技能名按边界精确匹配。路由只提供建议，实际技能读取和工具执行由宿主完成。
+短跟进使用同会话、同工作区的原文任务锚点。建议提示进入 pending，收到 Read 或 Codex Bash 读取反馈后进入 active，后续按 sticky 延续。`/skill` 或 `$skill` 的显式命令限制本轮入口，技能名按边界精确匹配。路由只提供建议，实际技能读取和工具执行由宿主完成。
 
-用户级 OpenBitFun Hooks 使用 `%APPDATA%/openbitfun/config/hooks.json`，三个事件分别调用 `skr-hook-claude.cmd user-prompt`、`session-start`、`post-tool`。`PostToolUse` 的读取反馈用于确认 Skill 已加载。
+用户级 OpenBitFun Hooks 使用 `%APPDATA%/openbitfun/config/hooks.json`，由 `skr install openbitfun` 写入并备份原文件。三个事件分别调用 `skr-hook-openbitfun.cmd user-prompt`、`session-start`、`post-tool`，会话 `client=openbitfun`；安装会替换旧的 `skr-hook-claude` 接入并保留其他 Hook。`PostToolUse` 无 matcher，覆盖 OpenBitFun 的 `Read` 与 `ExecCommand` 读取反馈。
+
+Codex 用户级 Hooks 使用 `~/.codex/hooks.json`，由 `skr install codex` 追加在既有 Hook 之后，并生成 `~/.skr/bin/skr-hook-codex.cmd`。安装时按 Codex 的声明哈希算法把新增 Hook 的 `sha256:` 信任值写入 `~/.codex/config.toml` 的 `[hooks.state.'...']`；修改前备份两个文件。Codex 的 `PostToolUse` 把 Shell 工具名归一为 `Bash`，适配器识别 `Get-Content`、`cat`、`type` 等读取命令中的 `SKILL.md` 路径并触发 `mark_loaded`，`Get-ChildItem`、`Test-Path` 和写入命令不计入。`skr-codex` 命令行 wrapper 仍可用于非 Hook 场景。
 
 ```sh
 PYTHONPATH=src python -m unittest discover -s tests -v
@@ -137,7 +140,8 @@ skr models install answerai-colbert-small-v1   # 34MB，hf-mirror 兜底
 | `skr ensure` / `skr stop` | 启动 / 停止 daemon |
 | `skr status` / `skr doctor` | 状态 / 自检 |
 | `skr install claude` / `skr uninstall claude` | 装卸 Claude Code hook（会先备份 settings.json） |
-| `skr install codex` | 生成 Codex wrapper（`~/.skr/bin/skr-codex`） |
+| `skr install openbitfun` / `skr uninstall openbitfun` | 装卸 OpenBitFun 用户级 hooks（备份 hooks.json，替换旧 skr-hook-claude 接入） |
+| `skr install codex` / `skr uninstall codex` | 安装 Codex hooks + trust，并生成 `~/.skr/bin/skr-codex` wrapper |
 | `skr load <id>` / `skr nope <id>` | 给路由打分（正/负反馈） |
 | `skr stats` | 索引与使用统计 |
 | `skr models list` / `skr models install` | 可选模型（向量 / ColBERT 精排） |

@@ -31,7 +31,7 @@ class WindowsWrapperTest(unittest.TestCase):
     def test_cmd_wrapper_is_crlf_utf8_and_forwards_args(self) -> None:
         written = adapters.write_wrappers()
         names = sorted(p.name for p in written)
-        self.assertEqual(names, ["skr-codex.cmd", "skr-hook-claude.cmd"])
+        self.assertEqual(names, ["skr-codex.cmd", "skr-hook-claude.cmd", "skr-hook-codex.cmd", "skr-hook-openbitfun.cmd"])
 
         raw = (Path(self.tmp.name) / "skr-hook-claude.cmd").read_bytes()
         self.assertTrue(raw.startswith(b"@echo off\r\n"))
@@ -42,6 +42,19 @@ class WindowsWrapperTest(unittest.TestCase):
         self.assertIn("PYTHONPATH=", text)
         self.assertIn("%PYTHONPATH%", text)
         self.assertIn(r"C:\Python313\python.exe", text)
+
+    def test_openbitfun_hook_command_points_at_cmd_wrapper(self) -> None:
+        entries = adapters.openbitfun_hook_entries()
+        self.assertEqual(
+            sorted(entries), ["PostToolUse", "SessionStart", "UserPromptSubmit"]
+        )
+        for event, entry in entries.items():
+            command = entry["hooks"][0]["command"]
+            self.assertIn("skr-hook-openbitfun.cmd", command, event)
+            self.assertTrue(command.startswith('"'), command)
+            again = json.loads(json.dumps(entry))["hooks"][0]["command"]
+            self.assertEqual(again, command)
+
 
     def test_claude_hook_command_points_at_cmd_wrapper(self) -> None:
         entries = adapters.claude_hook_entries()
