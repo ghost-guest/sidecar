@@ -195,7 +195,7 @@
 {"prompt": "用 Playwright 无头浏览器跑这个页面", "skill": "browser-automation", "source": "adversarial", "lang": "zh", "annotator": "pi-agent", "category": "adversarial-cross-prefix", "split": "holdout"}
 {"prompt": "用 orca computer 在原生 App 窗口里点那个按钮", "skill": "computer-use", "source": "adversarial", "lang": "zh", "annotator": "pi-agent", "category": "adversarial-cross-prefix", "split": "holdout"}
 {"prompt": "用 OpenReverse 操作 Windows 桌面应用", "skill": "browser-automation", "source": "adversarial", "lang": "zh", "annotator": "pi-agent", "category": "adversarial-cross-prefix", "split": "holdout"}
-{"prompt": "帮我统筹一场 CTF 比赛，多类型题目一起打", "skill": "ctf-sandbox-orchestrator", "source": "adversarial", "lang": "zh", "annotator": "pi-agent", "category": "adversarial-parent-gated", "split": "holdout"}
-{"prompt": "打一场 AWD 靶场，帮我分派各个方向", "skill": "ctf-sandbox-orchestrator", "source": "adversarial", "lang": "zh", "annotator": "pi-agent", "category": "adversarial-parent-gated", "split": "holdout"}
-{"prompt": "帮我解一道 K8s 控制面逃逸的赛题", "skill": "ctf-sandbox-orchestrator", "source": "adversarial", "lang": "zh", "annotator": "pi-agent", "category": "adversarial-parent-gated", "split": "holdout"}
+{"prompt": "帮我统筹一场 CTF 比赛，多类型题目一起打", "skill": "ctf-sandbox", "source": "adversarial", "lang": "zh", "annotator": "pi-agent+entry-relabel-2026-12-27", "category": "adversarial-parent-gated", "split": "holdout"}
+{"prompt": "打一场 AWD 靶场，帮我分派各个方向", "skill": "ctf-sandbox", "source": "adversarial", "lang": "zh", "annotator": "pi-agent+entry-relabel-2026-12-27", "category": "adversarial-parent-gated", "split": "holdout"}
+{"prompt": "帮我解一道 K8s 控制面逃逸的赛题", "skill": "ctf-sandbox", "source": "adversarial", "lang": "zh", "annotator": "pi-agent+entry-relabel-2026-12-27", "category": "adversarial-parent-gated", "split": "holdout"}
 {"prompt": "有一道 AD 证书滥用的题，帮我做", "skill": "ctf-sandbox-orchestrator", "source": "adversarial", "lang": "zh", "annotator": "pi-agent", "category": "adversarial-parent-gated", "split": "holdout"}

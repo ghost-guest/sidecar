@@ -226,10 +226,14 @@ ADVERSARIAL: list[tuple[str, str, str, str]] = [
     ("用 Playwright 无头浏览器跑这个页面", "browser-automation", "zh", "adversarial-cross-prefix"),
     ("用 orca computer 在原生 App 窗口里点那个按钮", "computer-use", "zh", "adversarial-cross-prefix"),
     ("用 OpenReverse 操作 Windows 桌面应用", "browser-automation", "zh", "adversarial-cross-prefix"),
-    # 父门控 ctf-sandbox-orchestrator vs competition-*
-    ("帮我统筹一场 CTF 比赛，多类型题目一起打", "ctf-sandbox-orchestrator", "zh", "adversarial-parent-gated"),
-    ("打一场 AWD 靶场，帮我分派各个方向", "ctf-sandbox-orchestrator", "zh", "adversarial-parent-gated"),
-    ("帮我解一道 K8s 控制面逃逸的赛题", "ctf-sandbox-orchestrator", "zh", "adversarial-parent-gated"),
+    # 父门控 ctf-sandbox vs competition-*
+    # 入口归属（2026-12-27 定）：`ctf-sandbox` 自己的卡片写着 "Thin PRIMARY for
+    # CTF / AWD / 靶场 ... Hands off to the sidecar CTF-Sandbox-Orchestrator"，
+    # 所以点名 CTF/AWD/靶场的提示，正确答案是这个 thin primary，不是 orchestrator。
+    # 最后一条是中文挑战语境（"一道…题"），只能靠中文 utterances 召回 → 挂 M3。
+    ("帮我统筹一场 CTF 比赛，多类型题目一起打", "ctf-sandbox", "zh", "adversarial-parent-gated"),
+    ("打一场 AWD 靶场，帮我分派各个方向", "ctf-sandbox", "zh", "adversarial-parent-gated"),
+    ("帮我解一道 K8s 控制面逃逸的赛题", "ctf-sandbox", "zh", "adversarial-parent-gated"),
     ("有一道 AD 证书滥用的题，帮我做", "ctf-sandbox-orchestrator", "zh", "adversarial-parent-gated"),
 ]
 
