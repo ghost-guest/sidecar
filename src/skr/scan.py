@@ -36,6 +36,12 @@ class Card:
     mtime: float = 0.0
     chunks: list[str] = field(default_factory=list)
     scope_contract: dict = field(default_factory=dict)
+    # 编译层需要的原文与 MCP 字段；不参与评分，只用于生成卡片。
+    description: str = ""
+    body: str = ""
+    raw: str = ""
+    server: str = ""
+    params_required: list[str] = field(default_factory=list)
 
 
 def slug(name: str) -> str:
@@ -163,6 +169,9 @@ def card_from_skill(path: Path, priority: int, source: str) -> Card | None:
         mtime=path.stat().st_mtime if path.exists() else 0.0,
         chunks=chunks,
         scope_contract=contract,
+        description=desc,
+        body=body,
+        raw=raw,
     )
 
 
@@ -348,6 +357,10 @@ def card_from_mcp_tool(server: str, tool: dict, priority: int = 20) -> Card | No
         priority=priority,
         mtime=time.time(),
         chunks=[chunk_text],
+        description=desc,
+        raw=json.dumps(tool, ensure_ascii=False, sort_keys=True, separators=(",", ":")),
+        server=server,
+        params_required=[str(item) for item in required],
     )
 
 

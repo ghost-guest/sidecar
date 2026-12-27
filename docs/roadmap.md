@@ -3,7 +3,7 @@
 依据：`docs/library-design.md` v3.2。目标三条（最高判据）：
 **G1** 装上后自动把本机所有 skill + MCP 整理清洗成图书馆 → **G2** 之后每次对话自动触发相应的 skill / MCP → **G3** 提高开发效率与准确度。
 
-图例：`[ ]` 待做 · `[x]` 完成 · 括号里是粗估工作量与依赖。
+图例：`[ ]` 待做 · `[x]` 完成（T0.3/T0.4/T1.1–T1.5 已于 2026-12-27 在 `feat/library-foundation` 落地） · 括号里是粗估工作量与依赖。
 
 ---
 
@@ -11,8 +11,8 @@
 
 - [ ] **T0.1 golden v2**（0.5d）清退 40 条 `competition-*`（标 `parent-gated`）；`skr eval mine` 挖真实 `Read SKILL.md` 轨迹；手写 ≥40 条自然中文口语；20 条对抗集（兄弟对 `ida/ghidra/radare2`、别名对 `tdd/do-it-tdd/test-driven-development`、跨前缀同能力对 `chrome-mcp-browser/browser-automation/computer-use`、父门控对 `ctf-sandbox-orchestrator/competition-*`）。验收：≥120 条、≥40 技能、40% 留出、中文 ≥40 条、每条的来源与标注者记录在案。
 - [ ] **T0.2 延迟归因**（0.5d）每档 n≥200 的 p50/p95/p99，拆冷/热、向量/rerank/编译；查 `decision` 表为何只有 82 行、daemon `request_timeout_ms=250` 截断影响。验收：归因表入 `tests/` 报表；p95 ≤150ms 的差距有结论。
-- [ ] **T0.3 schema 迁移**（0.5d，依赖 T0.1）`capability` 新增 `aliases, role, parent, facets, utterances_zh/en, card_text, card_source, card_hash, prompt_version, verified`；新表 `fts_card`、`shelf`、`shelf_member`、`compile_log`；`index_version` 升版；`ALTER TABLE` 幂等。验收：旧库原地迁移成功；迁移耗时可测（<60s，低配机）。
-- [ ] **T0.4 角色字段**（0.5d）`role ∈ direct | parent-gated | subcommand-of:X | always-on | dispatcher`、`parent`、`aliases`。来源：frontmatter、正文 `Other skills:`、名字规范化、`scope.py` 名字边界。规则：先别名归一（`tdd` 三兄弟合并），`do-it-tdd` 只有 `$do-it:tdd` 式调用才算子命令；`competition-*` → parent-gated；`principle-*` → always-on；`100x-*` → subcommand-of:100x；`reverse-engineering` / `ctf-sandbox` / `ctf-sandbox-orchestrator` → dispatcher。验收：40 个 `competition-*` 全部 parent-gated；单测覆盖每条规则；`dispatcher` 不进互斥候选。
+- [x] **T0.3 schema 迁移**（0.5d，依赖 T0.1）`capability` 新增 `aliases, role, parent, facets, utterances_zh/en, card_text, card_source, card_hash, prompt_version, verified`；新表 `fts_card`、`shelf`、`shelf_member`、`compile_log`；`index_version` 升版；`ALTER TABLE` 幂等。验收：旧库原地迁移成功；迁移耗时可测（<60s，低配机）。
+- [x] **T0.4 角色字段**（0.5d）`role ∈ direct | parent-gated | subcommand-of:X | always-on | dispatcher`、`parent`、`aliases`。来源：frontmatter、正文 `Other skills:`、名字规范化、`scope.py` 名字边界。规则：先别名归一（`tdd` 三兄弟合并），`do-it-tdd` 只有 `$do-it:tdd` 式调用才算子命令；`competition-*` → parent-gated；`principle-*` → always-on；`100x-*` → subcommand-of:100x；`reverse-engineering` / `ctf-sandbox` / `ctf-sandbox-orchestrator` → dispatcher。验收：40 个 `competition-*` 全部 parent-gated；单测覆盖每条规则；`dispatcher` 不进互斥候选。
 - [ ] **T0.5 基线三行**（0.25d，依赖 T0.1）朴素词重叠 / 现管线 / 关闸 三条基线固定进报表，后续任何机制必须跑赢 max(三者)。
 
 **M0 出口**：`skr eval run` 能输出按 {家族 × 语言 × 档位} 的指标表 + p50/p95/p99 归因表。
@@ -21,11 +21,11 @@
 
 ## M1 图书馆 v1：规则档编译（skill + MCP 全量入馆）
 
-- [ ] **T1.1 编译器骨架**（0.5d，依赖 T0.3）`skr/library/compiler.py`：`compile_source(source) -> Card`，两种 source：`skill_md`、`mcp_tool`；`card_hash` 幂等；入口 `skr library build [--only changed|all]`。
-- [ ] **T1.2 skill 规则卡**（0.5d，依赖 T1.1）frontmatter/标题/When to use/`Other skills:` → `capability`（description 原文，中文缺省标 `pending_llm`）、`facets`（action/object/tool 词表映射）、`negative`（仅原文排除句）。验收：328 个 skill 全部有卡；抽 20 张与源文逐字段可追溯。
-- [ ] **T1.3 MCP 工具卡**（0.5d，依赖 T1.1）`name`（`server:tool`）、description → `capability`、`server`、`params_required[]`、facets 映射；`role=mcp-tool`；大 server 护栏（`jshook-full` 381 / `claude-flow` 257 / `jshook` 174 → 只出 server 级摘要 + 工具卡）。验收：988 个 MCP 工具全部有卡；单 server >50 时注入只给 server + ≤3 工具名。
-- [ ] **T1.4 自动发现 + 增量**（0.5d）`SKILL.md` 文件 hash 变化 / 新文件 / 删除；`mcp_cache` 指纹变化 → 增量编译，只重编变化项。验收：新增 1 个 skill 30s 内入馆；删掉后候选里消失；不触发全量重建。
-- [ ] **T1.5 磁盘视图导出**（0.25d）`~/.skr/library/<shelf|inbox>/<name>/CARD.md` + `CATALOG.md`；只读视图，可删可重建，路由不读它。
+- [x] **T1.1 编译器骨架**（0.5d，依赖 T0.3）`skr/library/compiler.py`：`compile_source(source) -> Card`，两种 source：`skill_md`、`mcp_tool`；`card_hash` 幂等；入口 `skr library build [--only changed|all]`。
+- [x] **T1.2 skill 规则卡**（0.5d，依赖 T1.1）frontmatter/标题/When to use/`Other skills:` → `capability`（description 原文，中文缺省标 `pending_llm`）、`facets`（action/object/tool 词表映射）、`negative`（仅原文排除句）。验收：328 个 skill 全部有卡；抽 20 张与源文逐字段可追溯。
+- [x] **T1.3 MCP 工具卡**（0.5d，依赖 T1.1）`name`（`server:tool`）、description → `capability`、`server`、`params_required[]`、facets 映射；`role=mcp-tool`；大 server 护栏（`jshook-full` 381 / `claude-flow` 257 / `jshook` 174 → 只出 server 级摘要 + 工具卡）。验收：988 个 MCP 工具全部有卡；单 server >50 时注入只给 server + ≤3 工具名。
+- [x] **T1.4 自动发现 + 增量**（0.5d）`SKILL.md` 文件 hash 变化 / 新文件 / 删除；`mcp_cache` 指纹变化 → 增量编译，只重编变化项。验收：新增 1 个 skill 30s 内入馆；删掉后候选里消失；不触发全量重建。
+- [x] **T1.5 磁盘视图导出**（0.25d）`~/.skr/library/<shelf|inbox>/<name>/CARD.md` + `CATALOG.md`；只读视图，可删可重建，路由不读它。
 - [ ] **T1.6 测试 + 验收**（0.25d）索引膨胀 ≤20%；`lean` 档仍零依赖（纯标准库）；p95 不上升。
 
 **M1 出口**：`skr library build` 一条命令把 328 skill + 988 MCP 全量编译成卡片并落库落盘。

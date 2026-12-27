@@ -12,7 +12,7 @@ import subprocess
 import sys
 import time
 
-from . import adapters, config as cfgmod, daemon, db, hook, indexer, paths, router, scan
+from . import adapters, config as cfgmod, daemon, db, hook, indexer, library, paths, router, scan
 from . import eval as evalmod
 from . import session as sessmod
 
@@ -75,6 +75,60 @@ def cmd_index(args) -> int:
         n = indexer._embed_cards(conn, emb, [r["id"] for r in conn.execute("SELECT id FROM capability WHERE enabled=1")])
         conn.commit()
         print(f"embedded {n} chunks")
+    return 0
+
+
+def cmd_library(args) -> int:
+    conn = db.connect()
+    db.init(conn)
+    cfg = _cfg()
+    try:
+        if args.action == "build":
+            index_stats = indexer.build(
+                conn, cfg, force=args.force,
+                with_mcp=False if args.no_mcp else None,
+                return_cards=True,
+            )
+            cards = index_stats.pop("_cards", None)
+            lib_stats = library.build(
+                conn, cfg, cards=cards, only=args.only,
+                write_disk=not args.no_disk,
+                with_mcp=False if args.no_mcp else None,
+            )
+            out = {"index": index_stats, "library": lib_stats}
+        elif args.action == "export":
+            out = library.export_disk(conn)
+        elif args.action == "stats":
+            out = library.stats(conn)
+        else:
+            print("usage: skr library build|export|stats", file=sys.stderr)
+            return 2
+    finally:
+        conn.close()
+    if args.json:
+        _print_json(out)
+        return 0
+    if args.action == "build":
+        lib = out["library"]
+        print(
+            f"library: {lib['cards']} cards, {lib['compiled']} compiled, "
+            f"{lib['skipped']} skipped, {lib['deleted']} deleted ({lib['ms']} ms)"
+        )
+        disk = lib.get("disk")
+        if disk:
+            print(f"disk:    {disk['cards']} cards -> {disk['root']}")
+    elif args.action == "export":
+        print(f"exported {out['cards']} cards to {out['root']}")
+    else:
+        print(f"cards:        {out['cards']}  {out['by_kind']}")
+        print(f"roles:        {out['by_role']}")
+        print(f"card source:  llm={out['llm_ratio']:.1%} verified={out['verified_ratio']:.1%}")
+        print(f"field fill:   {out['field_fill']}")
+        print(f"zh pending:   {out['zh_pending_llm']}")
+        if out.get("fallback_reasons"):
+            print(f"fallbacks:    {out['fallback_reasons']}")
+        print(f"version:      {out['library_version']}  schema {out['schema_version']}  "
+              f"migration {out['migration_ms']} ms")
     return 0
 
 
@@ -391,6 +445,15 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--embed", action="store_true", help="also compute embeddings (needs a model)")
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_index)
+
+    sp = sub.add_parser("library", help="compile skill/MCP cards into the library")
+    sp.add_argument("action", nargs="?", default="build", choices=["build", "export", "stats"])
+    sp.add_argument("--only", choices=["changed", "all"], default="changed")
+    sp.add_argument("--force", action="store_true")
+    sp.add_argument("--no-mcp", action="store_true")
+    sp.add_argument("--no-disk", action="store_true")
+    sp.add_argument("--json", action="store_true")
+    sp.set_defaults(func=cmd_library)
 
     sp = sub.add_parser("route", help="route a prompt")
     sp.add_argument("prompt", nargs="+")

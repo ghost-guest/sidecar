@@ -8,14 +8,16 @@ members:
   cli.py: skr 子命令分发
   config.py: TOML 配置、资源档位与路由阈值
   daemon.py: 本地 HTTP 服务、索引轮询与模型空闲卸载
-  db.py: SQLite schema、连接及索引代次
+  db.py: SQLite schema、幂等迁移、图书馆表及索引代次
   embed.py: 可选 ONNX 模型安装与向量编码
   eval.py: 历史对话挖掘与离线评测
   hook.py: 宿主事件输入、路由上下文输出及读取反馈
-  indexer.py: 版本化全文分块、FTS 和可选向量写入
+  indexer.py: 版本化全文分块、FTS、可选向量与图书馆增量编译
   paths.py: 平台路径、能力源与进程入口
+  library.py: skill/MCP 规则卡编译、FTS 卡片索引、磁盘视图与统计
   policy.py: 提示预算、待加载状态与已加载技能决策
   rerank.py: 可选 ColBERT 精排、并列组定序与模型安装
+  roles.py: 技能角色、父技能、别名归一与互斥候选过滤
   retrieve.py: 范围块与正文 BM25 聚合、范围门控和评分证据
   router.py: 任务锚点、工作区隔离、候选缓存及反馈编排
   scan.py: Skill 全文读取、能力去重与 MCP 发现
