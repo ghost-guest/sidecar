@@ -26,7 +26,7 @@ DEFAULTS: dict[str, Any] = {
         "max_chunks": 4000,
     },
     "daemon": {
-        "poll_seconds": 60,
+        "poll_seconds": 30,
         "idle_unload_min": 10,
         "request_timeout_ms": 250,
     },

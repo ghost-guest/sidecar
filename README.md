@@ -132,6 +132,7 @@ skr models install answerai-colbert-small-v1   # 34MB，hf-mirror 兜底
 | 命令 | 作用 |
 |---|---|
 | `skr index [--force] [--embed] [--no-mcp]` | 建/更新索引 |
+| `skr library [build\|export\|stats] [--only changed\|all] [--json]` | 编译/导出技能与 MCP 规则卡 |
 | `skr route "你好"` | 看一条 prompt 会命中什么（调试用） |
 | `skr ensure` / `skr stop` | 启动 / 停止 daemon |
 | `skr status` / `skr doctor` | 状态 / 自检 |
@@ -178,16 +179,17 @@ mcp_enabled = true
 mcp_timeout_s = 3
 
 [daemon]
-poll_seconds = 60
+poll_seconds = 30
 idle_unload_min = 10
 ```
 
 ## 自动发现（新增技能/MCP 不用手动操作）
 
-1. daemon 每 60s 对源目录做 `stat`（只读 mtime/size），有变化才重建
+1. daemon 每 30s 对源目录做内容 hash，有变化才增量编译
 2. `SessionStart` hook 触发一次快检
 3. 路由 miss 时对可疑目录回填
 4. `mcp.json` / `~/.claude.json` mtime 变化 → 清缓存重探测 `tools/list`
+5. 卡片同步写入 `~/.skr/library/`（只读视图，可删可重建）
 
 支持 drop-in：往 `~/.skr/skills/<name>/SKILL.md` 丢一个技能就会被收录（优先级最高）。
 

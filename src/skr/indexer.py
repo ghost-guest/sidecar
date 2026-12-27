@@ -11,15 +11,20 @@ import time
 from pathlib import Path
 
 from . import config as cfgmod
-from . import db, paths, scan, scope, textutil
+from . import db, library, paths, scan, scope, textutil
 
 
 def skill_fingerprint(roots) -> tuple[str, list[tuple[Path, int, str]]]:
     files = scan.iter_skill_files(roots)
-    h = textutil.sha1(
-        "|".join(f"{p}:{int(p.stat().st_mtime_ns)}" for p, _, _ in sorted(files))
-    )
-    return h, files
+    # T1.4：按文件内容 hash 而不是 mtime 判定变化，改名/触碰时间不会误触发。
+    bits = []
+    for path, _prio, _source in sorted(files):
+        try:
+            digest = textutil.sha1(path.read_text(encoding="utf-8", errors="ignore"))
+        except OSError:
+            digest = "missing"
+        bits.append(f"{path}:{digest}")
+    return textutil.sha1("|".join(bits)), files
 
 
 def mcp_fingerprint(config_paths) -> str:
@@ -74,6 +79,7 @@ def build(
     force: bool = False,
     with_mcp: bool | None = None,
     log=None,
+    return_cards: bool = False,
 ) -> dict:
     """Build or incrementally update the index. Idempotent."""
     t0 = time.time()
@@ -87,13 +93,17 @@ def build(
 
     fp_skills, files = skill_fingerprint(roots)
     fp_mcp = mcp_fingerprint(mcp_paths)
-    index_version = "scope-contract-v9"
+    index_version = "scope-contract-v10"
     rebuild_chunks = force or db.meta_get(conn, "index_version") != index_version
     fp = textutil.sha1(index_version + "|" + fp_skills + "|" + fp_mcp + f"|mcp={int(bool(with_mcp))}")
+    library_ready = db.meta_get(conn, "library_version") == library.LIBRARY_VERSION
 
-    if not rebuild_chunks and db.meta_get(conn, "fingerprint") == fp:
-        return {"changed": False, "generation": db.generation(conn), "skills": 0,
-                "mcp_tools": 0, "ms": int((time.time() - t0) * 1000)}
+    if not rebuild_chunks and db.meta_get(conn, "fingerprint") == fp and library_ready:
+        out = {"changed": False, "generation": db.generation(conn), "skills": 0,
+               "mcp_tools": 0, "ms": int((time.time() - t0) * 1000)}
+        if return_cards:
+            out["_cards"] = library.scan_sources(conn, cfg, with_mcp=with_mcp)
+        return out
 
     log(f"scanning {len(files)} SKILL.md from {len(roots)} roots")
     cards = scan.scan_skills(roots)
@@ -184,6 +194,12 @@ def build(
         conn.execute("DELETE FROM chunk WHERE cap_id=?", (cid,))
         conn.execute("DELETE FROM vector WHERE cap_id=?", (cid,))
 
+    # 图书馆规则卡：按 card_hash 增量编译，和正文分块共用同一次扫描结果。
+    library_stats = library.build(
+        conn, cfg, cards=all_cards, only="changed", write_disk=False,
+        log=log, bump=False, ensure_schema=False,
+    )
+
     # vectors for changed cards (optional)
     vectors = 0
     if embedder is not None and upserted:
@@ -197,7 +213,7 @@ def build(
     conn.commit()
 
     total = conn.execute("SELECT COUNT(*) AS c FROM capability WHERE enabled=1").fetchone()["c"]
-    return {
+    result = {
         "changed": True,
         "generation": db.generation(conn),
         "skills": sum(1 for c in all_cards if c.kind == "skill"),
@@ -205,8 +221,12 @@ def build(
         "changed_cards": changed,
         "total": total,
         "vectors": vectors,
+        "library": library_stats,
         "ms": int((time.time() - t0) * 1000),
     }
+    if return_cards:
+        result["_cards"] = all_cards
+    return result
 
 
 def _embed_cards(conn: sqlite3.Connection, embedder, cap_ids: list[str]) -> int:
