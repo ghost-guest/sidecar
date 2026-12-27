@@ -28,6 +28,7 @@ class MatchV2Test(unittest.TestCase):
         os.environ["SKR_HOME"] = str(self.root / ".skr")
         self.conn = db.connect()
         db.init(self.conn)
+        existing = {row[1] for row in self.conn.execute("PRAGMA table_info(capability)")}
         for name, kind in (
             ("aliases", "TEXT"),
             ("role", "TEXT"),
@@ -41,7 +42,8 @@ class MatchV2Test(unittest.TestCase):
             ("prompt_version", "TEXT"),
             ("verified", "INTEGER"),
         ):
-            self.conn.execute(f"ALTER TABLE capability ADD COLUMN {name} {kind}")
+            if name not in existing:
+                self.conn.execute(f"ALTER TABLE capability ADD COLUMN {name} {kind}")
         self._create_fts_card()
         self.cfg = config.load()
         self.cfg["route"]["rerank"] = "off"
@@ -55,6 +57,11 @@ class MatchV2Test(unittest.TestCase):
         self.tmp.cleanup()
 
     def _create_fts_card(self):
+        exists = self.conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='fts_card'"
+        ).fetchone()
+        if exists:
+            return
         row = self.conn.execute(
             "SELECT sql FROM sqlite_master WHERE type='table' AND name='fts_chunk'"
         ).fetchone()
