@@ -36,12 +36,21 @@ def _load_line(c: dict) -> str:
         return f"`{name}` — MCP：{server} 的 {tool}{tail}"
     path = ls.get("path")
     if path:
-        return f"`{name}` — 加载: Read `{path}`"
+        return f"`{name}` — 必须先 Read `{path}`"
     return f"`{name}`"
 
 
 def _inject_block(items: list[dict]) -> str:
-    lines = ["[skr] 这轮可能用得上以下技能（按需读取，用不上就忽略）："]
+    has_skill = any(
+        (c.get("load_spec") or {}).get("type") != "mcp" and (c.get("load_spec") or {}).get("path")
+        for c in items
+    )
+    header = (
+        "[skr] 本轮命中以下高置信技能；开始实现前必须先用 Read 读取下列每个技能文件，未读取不得动手，确不匹配时先说明原因："
+        if has_skill
+        else "[skr] 本轮命中以下高置信能力："
+    )
+    lines = [header]
     # MCP tools from one big server collapse into a single line: the server
     # name plus at most three tool names (a server like jshook has 170+ tools).
     by_server: dict[str, list[dict]] = {}

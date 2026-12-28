@@ -626,6 +626,29 @@ class TempHome(unittest.TestCase):
         }, state=st)
         self.assertIn("skill:excel-helper", session.load(self.conn, "openbitfun-exec")["active"])
 
+    def test_openbitfun_read_marks_skill_loaded(self):
+        import threading
+        from types import SimpleNamespace
+        from skr import hook
+
+        indexer.build(self.conn, self.cfg, force=True)
+        st = SimpleNamespace(router=router.Router(self.cfg, self.conn), conn=self.conn,
+                             cfg=self.cfg, lock=threading.RLock())
+        base = {"session_id": "openbitfun-read", "cwd": str(self.skills), "client": "openbitfun"}
+        first = hook.handle_payload(
+            {**base, "hook_event_name": "UserPromptSubmit", "prompt": "convert this csv into a table"},
+            state=st,
+        )
+        self.assertIn("必须先用 Read", first["hookSpecificOutput"]["additionalContext"])
+        skill_path = self.skills / "excel-helper" / "SKILL.md"
+        hook.handle_payload({
+            **base, "hook_event_name": "PostToolUse", "tool_name": "Read",
+            "tool_input": {"file_path": str(skill_path)},
+        }, state=st)
+        loaded = session.load(self.conn, "openbitfun-read")
+        self.assertIn("skill:excel-helper", loaded["active"])
+        self.assertNotIn("skill:excel-helper", loaded["pending"])
+
     def test_openbitfun_hook_cli_maps_client(self):
         from unittest import mock
         from skr import cli, hook

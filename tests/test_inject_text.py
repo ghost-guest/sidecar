@@ -43,7 +43,8 @@ class InjectTextTest(unittest.TestCase):
         self.assertEqual(decision["context"], "")
 
         decision = policy.decide([skill("pdf")], {"turn": 0, "active": {}}, CFG, "extract pdf")
-        self.assertIn("- `pdf` — 加载: Read `/x/SKILL.md`", decision["context"])
+        self.assertIn("必须先用 Read", decision["context"])
+        self.assertIn("- `pdf` — 必须先 Read `/x/SKILL.md`", decision["context"])
 
     def test_single_mcp_tool_line_has_server_tool_and_purpose(self) -> None:
         c = mcp("jshook", "page-reload", summary="Reload the current page in the browser")
