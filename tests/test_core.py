@@ -712,6 +712,7 @@ class TempHome(unittest.TestCase):
         build = R.route(build_prompt, sid="build-only")
         build_names = [c["name"] for c in build["inject"] + build["hint"]]
         self.assertIn("modulator-build", build_names)
+        self.assertNotIn("modulator-spec", build_names)
 
     def test_scope_contract_is_extracted_and_token_bounded(self):
         path = self.skills / "recording-converter" / "SKILL.md"
