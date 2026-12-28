@@ -688,6 +688,31 @@ class TempHome(unittest.TestCase):
         finally:
             state.conn.close()
 
+    def test_spec_skill_does_not_inject_build_skill(self):
+        spec = self.skills / "modulator-spec" / "SKILL.md"
+        spec.parent.mkdir()
+        spec.write_text(
+            "---\nname: modulator-spec\ndescription: Write a spec.md with requirements and acceptance commands.\n---\n"
+            "## 适用范围\n适用于写规格、需求分析、验收标准。", encoding="utf-8"
+        )
+        build = self.skills / "modulator-build" / "SKILL.md"
+        build.parent.mkdir()
+        build.write_text(
+            "---\nname: modulator-build\ndescription: Implement a feature against a spec.md and run verification commands.\n---\n"
+            "## 适用范围\n适用于按规格实现、构建、验证。", encoding="utf-8"
+        )
+        indexer.build(self.conn, self.cfg, force=True)
+        R = router.Router(self.cfg, self.conn)
+        spec_prompt = "按这个需求写一份完整的 spec 规格文档，包含验收命令"
+        spec = R.route(spec_prompt, sid="spec-only")
+        spec_names = [c["name"] for c in spec["inject"] + spec["hint"]]
+        self.assertIn("modulator-spec", spec_names)
+        self.assertNotIn("modulator-build", spec_names)
+        build_prompt = "按 spec 实现功能，改完跑验证命令"
+        build = R.route(build_prompt, sid="build-only")
+        build_names = [c["name"] for c in build["inject"] + build["hint"]]
+        self.assertIn("modulator-build", build_names)
+
     def test_scope_contract_is_extracted_and_token_bounded(self):
         path = self.skills / "recording-converter" / "SKILL.md"
         path.parent.mkdir()

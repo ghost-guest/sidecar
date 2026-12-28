@@ -90,7 +90,7 @@ NEGATED_CONCEPTS = {key: re.compile(r"(?:不|不要|不再|无需|do not |don't 
                     for key, pattern in CONCEPTS.items()}
 
 # 技能名中的任务型概念表示入口意图，不把描述里的附带动作误当必要条件。
-REQUIRED_NAME_INTENTS = ("audit", "plan", "review", "verify", "refactor", "simplify")
+REQUIRED_NAME_INTENTS = ("audit", "build", "plan", "review", "verify", "refactor", "simplify")
 BROAD_CODING = re.compile(
     r"use (?:on|for|in) any coding task|read this[^.]{0,60}before (?:a )?non-trivial task"
 )
